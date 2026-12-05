@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.log
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/uploads/
+android_driver_app/.gradle/
+android_driver_app/app/build/
+android_driver_app/build/
+android_driver_app/local.properties
+🔑_กุญแจแอดมินส่วนตัว_ห้ามแชร์.txt

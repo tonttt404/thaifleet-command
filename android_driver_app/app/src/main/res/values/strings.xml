@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ThaiFleet Driver</string>
+    <string name="mdm_server_url_title">Command Center Server URL</string>
+    <string name="mdm_server_url_desc">HTTPS URL ของเซิร์ฟเวอร์ศูนย์ควบคุม ThaiFleet</string>
+    <string name="mdm_company_title">Company Name</string>
+    <string name="mdm_company_desc">ชื่อบริษัทขนส่งที่แสดงบนแอปคนขับ</string>
+    <string name="mdm_asset_tag_title">Corporate MDM Asset Tag</string>
+    <string name="mdm_asset_tag_desc">รหัสทรัพย์สินอุปกรณ์บริษัท เช่น MDM-TRK-001</string>
+    <string name="mdm_interval_title">GPS Update Interval (Seconds)</string>
+    <string name="mdm_interval_desc">ความถี่ในการส่งพิกัด GPS (วินาที)</string>
+    <string name="mdm_enforce_gps_title">Enforce GPS Enabled</string>
+    <string name="mdm_enforce_gps_desc">บังคับเปิด GPS ตลอดเวลาที่เข้าใช้งานแอปขนส่ง</string>
+</resources>

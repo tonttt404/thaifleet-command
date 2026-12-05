@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ThaiFleet v2.0</title>
+  <style>
+    :root {
+      --bg-0: #040812;
+      --bg-1: #0b1326;
+      --card: rgba(15, 25, 48, 0.86);
+      --card-solid: #0f1930;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Noto Sans Thai', 'Prompt', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(99, 102, 241, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        var(--bg-0);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Glass & Layout */
+    .auth-wrap {
+      min-height: 100vh;
+      padding: 26px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .brand-hero {
+      text-align: center;
+      margin-bottom: 18px;
+      width: 100%;
+    }
+    .logo-squircle {
+      width: 72px; height: 72px; margin: 0 auto 12px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #0ea5e9 0%, #2563eb 55%, #4f46e5 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 14px 36px rgba(14, 165, 233, 0.38), inset 0 1px 1px rgba(255,255,255,0.35);
+    }
+    .brand-hero h1 {
+      font-size: 24px; font-weight: 800; letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-hero p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+    .conn-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      margin-top: 10px; padding: 5px 12px; border-radius: 99px;
+      background: rgba(15, 25, 48, 0.85); border: 1px solid var(--border);
+      font-size: 11.5px; color: #cbd5e1; cursor: pointer;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 10px rgba(16,185,129,0.8); }
+    .dot.err { background: var(--rose); }
+
+    .glass-card {
+      width: 100%;
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Segmented 2-Mode Switcher (Driver Only — NO Admin access in Driver APK) */
+    .seg-bar {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+      padding: 5px; border-radius: 15px;
+      background: rgba(4, 8, 18, 0.72); border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .seg-btn {
+      padding: 10px 4px; border-radius: 11px; border: none;
+      background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+    }
+    .seg-btn.active-admin {
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      color: #fff; box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35);
+    }
+    .seg-btn.active-reg {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff; box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Inputs with icons */
+    .lbl { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; font-weight: 500; }
+    .input-wrap {
+      position: relative; margin-bottom: 12px;
+    }
+    .input-ico {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      font-size: 15px; opacity: 0.75; pointer-events: none;
+    }
+    .input, textarea, select {
+      width: 100%; padding: 12px 13px; border-radius: 13px;
+      background: rgba(4, 8, 18, 0.76); border: 1px solid var(--border);
+      color: #fff; font-family: inherit; font-size: 14px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input.with-ico { padding-left: 38px; }
+    .input:focus, textarea:focus, select:focus {
+      border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 13px 16px; border-radius: 14px; border: none;
+      font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.65; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); box-shadow: 0 10px 26px rgba(37, 99, 235, 0.35); }
+    .btn-admin { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 10px 26px rgba(234, 88, 12, 0.35); }
+    .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 10px 26px rgba(16, 185, 129, 0.32); }
+    .btn-rose { background: linear-gradient(135deg, #e11d48, #f43f5e); box-shadow: 0 10px 24px rgba(244, 63, 94, 0.3); }
+    .btn-ghost { background: rgba(148, 163, 184, 0.12); border: 1px solid var(--border); color: #e2e8f0; font-weight: 600; }
+
+    .err-box {
+      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af; font-size: 12.5px;
+    }
+    .ok-box {
+      display: none; margin-top: 12px; padding: 12px; border-radius: 13px;
+      background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7; font-size: 13px; line-height: 1.6;
+    }
+
+    /* OTA Banner */
+    #otaBanner {
+      display: none; width: 100%; margin-bottom: 14px;
+      padding: 13px 15px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(99,102,241,0.22));
+      border: 1px solid rgba(56,189,248,0.5);
+    }
+    .ota-bar-bg { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 8px; display: none; }
+    .ota-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); transition: width 0.25s; }
+
+    /* App Shell (Driver Mode) */
+    #appShell { display: none; padding-bottom: 92px; }
+    .app-header {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(7, 13, 27, 0.88); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .app-header h1 { font-size: 15.5px; font-weight: 700; }
+    .app-header small { font-size: 11.5px; color: var(--cyan); display: block; }
+    .pill {
+      padding: 5px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-on { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+    .pill-off { background: rgba(148,163,184,0.16); color: #cbd5e1; }
+
+    .container { padding: 14px; display: flex; flex-direction: column; gap: 13px; max-width: 520px; margin: 0 auto; }
+    .card {
+      background: var(--card); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 16px;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.35);
+    }
+    .card h2 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric-box {
+      background: rgba(4, 8, 18, 0.65); border: 1px solid var(--border); border-radius: 14px;
+      padding: 11px 8px; text-align: center;
+    }
+    .metric-val { font-size: 19px; font-weight: 800; color: var(--cyan); }
+    .metric-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Floating Glass Bottom Tab Bar */
+    .tab-bar {
+      position: fixed; bottom: 12px; left: 12px; right: 12px; height: 64px; z-index: 80;
+      max-width: 500px; margin: 0 auto;
+      background: rgba(10, 18, 36, 0.94); backdrop-filter: blur(18px);
+      border: 1px solid var(--border-hi); border-radius: 20px;
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6);
+    }
+    .tab-btn {
+      background: none; border: none; border-radius: 14px; color: var(--muted);
+      font-family: inherit; font-size: 11px; font-weight: 500;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      transition: all 0.18s;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.18); color: #fff; font-weight: 700; }
+    .tab-icon { font-size: 19px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .cmd-banner {
+      background: rgba(244,63,94,0.18); border: 1px solid rgba(244,63,94,0.48);
+      border-radius: 15px; padding: 13px; display: none;
+    }
+    .toast {
+      position: fixed; top: 18px; left: 16px; right: 16px; z-index: 900;
+      max-width: 440px; margin: 0 auto;
+      background: rgba(11, 22, 44, 0.96); border: 1px solid var(--cyan);
+      border-radius: 14px; padding: 12px 15px; display: none; font-size: 13px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    }
+    .photo-tile {
+      background: rgba(4, 8, 18, 0.65); border: 1px dashed rgba(148,163,184,0.35);
+      border-radius: 13px; padding: 9px 6px; text-align: center; cursor: pointer;
+    }
+    .photo-tile img { width: 100%; height: 64px; object-fit: cover; border-radius: 8px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- MANDATORY GPS GATE (FOR DRIVERS ONLY) -->
+  <div id="gpsGateOverlay" style="display:none;position:fixed;inset:0;z-index:700;background:rgba(4,8,18,0.97);padding:26px;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+    <div style="width:76px;height:76px;border-radius:24px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);display:flex;align-items:center;justify-content:center;font-size:38px;margin-bottom:14px;">🛰️</div>
+    <h2 style="font-size:20px;margin-bottom:8px;">กรุณาเปิด GPS เพื่อเริ่มงานขนส่ง</h2>
+    <p id="gpsGateDesc" style="font-size:13.5px;color:#cbd5e1;line-height:1.65;max-width:330px;margin-bottom:22px;">
+      โหมดพนักงานขับรถจำเป็นต้องเปิดตำแหน่ง (GPS) และเลือก "อนุญาตตลอดเวลา" เพื่อให้ศูนย์ควบคุมเห็นตำแหน่งรถแบบเรียลไทม์ครับ
+    </p>
+    <button class="btn btn-emerald" style="max-width:320px;margin-bottom:10px;" onclick="handleEnableGpsNow()">📍 เปิดตั้งค่า GPS / อนุญาตตำแหน่ง</button>
+    <button class="btn btn-ghost" style="max-width:320px;" onclick="recheckGpsGate()">🔄 ตรวจสอบ GPS อีกครั้ง</button>
+  </div>
+
+  <!-- PREMIUM LOGIN / ADMIN / REGISTER SCREEN -->
+  <div id="loginScreen" class="auth-wrap">
+    <div class="brand-hero">
+      <div class="logo-squircle">
+        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+          <circle cx="12" cy="9" r="2.8" fill="#34d399" stroke="#fff"/>
+        </svg>
+      </div>
+      <h1>ThaiFleet Command</h1>
+      <p>ระบบขนส่ง GPS เรียลไทม์ · Thai OCR · ศูนย์ควบคุม</p>
+
+      <div class="conn-chip" onclick="toggleServerConfig()">
+        <span id="connDot" class="dot"></span>
+        <span id="connLabel">กำลังเช็กสัญญาณเซิร์ฟเวอร์...</span>
+        <span style="opacity:0.6;">⚙️</span>
+      </div>
+      <div id="mdmBadgeLogin" style="display:none;margin-top:8px;padding:6px 12px;border-radius:10px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.4);color:#34d399;font-size:11.5px;"></div>
+    </div>
+
+    <!-- OTA AUTO-UPDATE BANNER -->
+    <div id="otaBanner">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-weight:700;font-size:13.5px;color:#fff;" id="otaTitle">🚀 มีเวอร์ชันใหม่พร้อมอัปเดต!</div>
+          <div style="font-size:11.5px;color:#bae6fd;margin-top:2px;" id="otaNotes"></div>
+        </div>
+        <button id="otaBtn" class="btn btn-primary" style="width:auto;padding:8px 13px;font-size:12px;" onclick="startOtaUpdate()">⬇️ อัปเดตเลย</button>
+      </div>
+      <div id="otaProgText" style="font-size:11.5px;color:#34d399;margin-top:6px;display:none;"></div>
+      <div id="otaBarBg" class="ota-bar-bg"><div id="otaBarFill" class="ota-bar-fill"></div></div>
+    </div>
+
+    <!-- MAIN GLASS AUTH CARD -->
+    <div class="glass-card">
+      <!-- Collapsible Server URL Config -->
+      <div id="serverConfigBox" style="display:none;margin-bottom:14px;padding:12px;border-radius:14px;background:rgba(4,8,18,0.7);border:1px solid var(--border);">
+        <label class="lbl">🌐 URL เซิร์ฟเวอร์ศูนย์ควบคุม (4G/5G หรือ Wi-Fi)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="srvUrl" class="input" style="padding:9px 11px;font-size:12.5px;" placeholder="https://...trycloudflare.com" />
+          <button type="button" class="btn btn-ghost" style="width:auto;padding:0 12px;font-size:12px;" onclick="checkServerAndOta(true)">เช็ก</button>
+        </div>
+      </div>
+
+      <!-- 2-Mode Switcher (Driver Login & New Driver Registration ONLY) -->
+      <div class="seg-bar">
+        <button id="segDriver" type="button" class="seg-btn active" onclick="switchAuthMode('driver')">🚛 เข้าสู่ระบบพนักงาน</button>
+        <button id="segReg" type="button" class="seg-btn" onclick="switchAuthMode('register')">📝 สมัครงานใหม่</button>
+      </div>
+
+      <!-- MODE 1: DRIVER LOGIN -->
+      <div id="boxDriverLogin">
+        <label class="lbl">รหัสพนักงานขับรถ (Driver Code)</label>
+        <div class="input-wrap">
+          <span class="input-ico">🪪</span>
+          <input id="drvCode" class="input with-ico" value="" placeholder="กรอกรหัสพนักงาน เช่น DRV-107" />
+        </div>
+        <label class="lbl">รหัส PIN 4 หลัก</label>
+        <div class="input-wrap">
+          <span class="input-ico">🔒</span>
+          <input id="drvPin" class="input with-ico" type="password" value="" placeholder="กรอก PIN 4 หลัก" />
+        </div>
+        <div id="drvErr" class="err-box"></div>
+        <button id="drvBtn" type="button" class="btn btn-primary" onclick="driverLogin()">🚀 เข้าสู่ระบบพนักงาน &amp; เปิด GPS</button>
+      </div>
+
+      <!-- MODE 2: NEW DRIVER REGISTRATION -->
+      <div id="boxRegister" style="display:none;">
+        <div style="font-size:12px;color:var(--cyan);margin-bottom:10px;">กรอกข้อมูลและถ่ายรูป 3 ช่อง เพื่อส่งให้แอดมินกดอนุมัติ</div>
+        <div class="input-wrap"><input id="rgName" class="input" placeholder="ชื่อ-นามสกุล *" /></div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgNick" class="input" placeholder="ชื่อเล่น" />
+          <input id="rgPhone" class="input" placeholder="เบอร์โทร *" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgLine" class="input" placeholder="LINE ID" />
+          <input id="rgEmpId" class="input" placeholder="รหัส HR (ถ้ามี)" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgEmgName" class="input" placeholder="ผู้ติดต่อฉุกเฉิน" />
+          <input id="rgEmgPhone" class="input" placeholder="เบอร์ฉุกเฉิน" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgLicNo" class="input" placeholder="เลขใบขับขี่" />
+          <select id="rgLicType">
+            <option value="ท.2 (รถบรรทุก)">ท.2 (รถบรรทุก)</option>
+            <option value="ท.3 (รถพ่วง/เทรลเลอร์)">ท.3 (รถพ่วง)</option>
+            <option value="ท.1 / บ.1 (กระบะ)">ท.1 / บ.1 (กระบะ)</option>
+            <option value="ส่วนบุคคล">ใบขับขี่ส่วนบุคคล</option>
+          </select>
+        </div>
+        <label class="lbl">วันหมดอายุใบขับขี่</label>
+        <div class="input-wrap"><input id="rgLicExp" class="input" type="date" /></div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgPlate" class="input" placeholder="ทะเบียนรถ *" />
+          <input id="rgBrand" class="input" placeholder="ยี่ห้อ/รุ่นรถ" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="rgVType" class="input" value="รถกระบะตู้ทึบ" placeholder="ประเภทรถ" />
+          <input id="rgPin" class="input" value="1234" placeholder="ตั้ง PIN 4 หลัก" />
+        </div>
+        <div class="input-wrap"><input id="rgZone" class="input" value="กทม. - ปริมณฑล" placeholder="โซนพื้นที่วิ่งงาน" /></div>
+        <div class="input-wrap"><input id="rgAddr" class="input" placeholder="ที่อยู่ปัจจุบัน (เขต/อำเภอ จังหวัด)" /></div>
+
+        <label class="lbl">📸 แนบรูปถ่ายสมัครงาน 3 ช่อง (ถ่ายรูป หรือ เลือกจากแกลเลอรี)</label>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="photo-tile">
+            <div id="pvProfile" style="font-size:24px;margin-bottom:3px;">👤</div>
+            <div id="rgLblProfile" style="font-size:11px;color:#cbd5e1;margin-bottom:5px;">รูปพนักงาน</div>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn btn-ghost" style="padding:5px 2px;font-size:10.5px;" onclick="snapRegPhoto('profile')">📷 ถ่าย</button>
+              <button type="button" class="btn btn-primary" style="padding:5px 2px;font-size:10.5px;" onclick="pickRegPhoto('profile')">🖼️ แกลฯ</button>
+            </div>
+          </div>
+          <div class="photo-tile">
+            <div id="pvLicense" style="font-size:24px;margin-bottom:3px;">🪪</div>
+            <div id="rgLblLicense" style="font-size:11px;color:#cbd5e1;margin-bottom:5px;">ใบขับขี่</div>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn btn-ghost" style="padding:5px 2px;font-size:10.5px;" onclick="snapRegPhoto('license')">📷 ถ่าย</button>
+              <button type="button" class="btn btn-primary" style="padding:5px 2px;font-size:10.5px;" onclick="pickRegPhoto('license')">🖼️ แกลฯ</button>
+            </div>
+          </div>
+          <div class="photo-tile">
+            <div id="pvVehicle" style="font-size:24px;margin-bottom:3px;">🚛</div>
+            <div id="rgLblVehicle" style="font-size:11px;color:#cbd5e1;margin-bottom:5px;">รูปรถ</div>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn btn-ghost" style="padding:5px 2px;font-size:10.5px;" onclick="snapRegPhoto('vehicle')">📷 ถ่าย</button>
+              <button type="button" class="btn btn-primary" style="padding:5px 2px;font-size:10.5px;" onclick="pickRegPhoto('vehicle')">🖼️ แกลฯ</button>
+            </div>
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#cbd5e1;margin-bottom:12px;">
+          <input id="rgConsent" type="checkbox" checked style="margin-top:3px;" />
+          <span>ข้าพเจ้ายินยอมเปิดใช้งาน GPS ระหว่างปฏิบัติงานขนส่งและส่งข้อมูลให้ศูนย์ควบคุมบริษัท</span>
+        </label>
+        <div id="rgErr" class="err-box"></div>
+        <button id="rgSubmitBtn" type="button" class="btn btn-emerald" onclick="driverRegister()">✅ ส่งใบสมัครพนักงานขับรถ</button>
+        <div id="rgResult" class="ok-box"></div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted);">
+        <span>ThaiFleet Driver v<span id="appVerLabel">2.6.0</span></span>
+        <span style="color:var(--cyan);cursor:pointer;" onclick="checkServerAndOta(true)">🔄 ตรวจสอบอัปเดตอัตโนมัติ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DRIVER APP SHELL -->
+  <div id="appShell">
+    <div class="app-header">
+      <div>
+        <h1 id="hdrName">พนักงานขับรถ</h1>
+        <small id="hdrSub">กำลังเชื่อมต่อ...</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="gpsPill" class="pill pill-off">GPS ปิด</span>
+      </div>
+    </div>
+
+    <!-- PAGE 1: HOME / GPS & CHECK-IN -->
+    <div id="pg-home" class="page active container">
+      <div id="cmdBanner" class="cmd-banner">
+        <strong id="cmdTitle">🚨 คำสั่งด่วนจากศูนย์ควบคุม</strong>
+        <div id="cmdBody" style="margin-top:4px;font-size:13px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>🛰️ สถานะ GPS ติดตามเบื้องหลัง</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+          ส่งพิกัดสดเข้าศูนย์ควบคุมแม้ปิดหน้าจอ พร้อมสำรองข้อมูลออฟไลน์เมื่อไม่มีสัญญาณ
+        </p>
+        <button id="toggleGpsBtn" class="btn btn-emerald" onclick="toggleGps()">▶️ เริ่มกะ &amp; เปิด GPS เบื้องหลัง</button>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="metric-box"><div class="metric-val" id="mSpeed">0</div><div class="metric-lbl">ความเร็ว (กม./ชม.)</div></div>
+          <div class="metric-box"><div class="metric-val" id="mAcc">-</div><div class="metric-lbl">ความแม่นยำ (ม.)</div></div>
+          <div class="metric-box"><div class="metric-val" id="mLat" style="font-size:13px;">-</div><div class="metric-lbl">Latitude</div></div>
+          <div class="metric-box"><div class="metric-val" id="mLng" style="font-size:13px;">-</div><div class="metric-lbl">Longitude</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="btn btn-ghost" style="padding:10px;font-size:12.5px;" onclick="pingGpsNow()">📍 ส่งพิกัดทันที</button>
+          <button class="btn btn-ghost" style="padding:10px;font-size:12.5px;" onclick="fixBatteryAndPerms()">🔋 เปิดพื้นหลัง 24 ชม.</button>
+        </div>
+      </div>
+
+      <div class="card" id="bleMeshCard" style="border-color:rgba(139,92,246,0.45);background:rgba(139,92,246,0.08);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <h2 style="margin:0;">📡 ฝากส่งพิกัด BLE Mesh &amp; 🗼 เสาสัญญาณซิม</h2>
+          <span id="bleMeshPill" class="pill pill-off">ตรวจสอบ...</span>
+        </div>
+        <p id="bleMeshDesc" style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          เปิด Bluetooth ทิ้งไว้เพื่อให้รถในบริษัทค้นหาและช่วยส่งพิกัดแทนกันได้ 24 ชม. แม้จอดับหรือไม่มีเน็ต
+        </p>
+        <div id="cellTowerBox" style="font-size:11.5px;color:#7dd3fc;background:rgba(6,11,22,0.55);border:1px solid rgba(56,189,248,0.28);border-radius:9px;padding:7px 10px;margin-bottom:10px;font-family:monospace;">
+          🗼 เสาสัญญาณ: กำลังอ่านข้อมูลซิม...
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="bleMeshBtn" class="btn btn-primary" style="flex:1;padding:10px;font-size:12.5px;" onclick="confirmEnableBleMesh()">📡 ยืนยันเปิดระบบ BLE &amp; เสาสัญญาณ</button>
+          <button id="bleBoostBtn" class="btn btn-ghost" style="width:auto;padding:10px 12px;font-size:12px;display:none;" onclick="pingGpsNow()">🔍 สแกนเพื่อนทันที</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📸 เช็กชื่อเข้า-ออกงาน (รูปถ่าย + GPS)</h2>
+        <img id="attPreview" style="display:none;width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />
+        <div class="input-wrap"><input id="attNote" class="input" placeholder="หมายเหตุ เช่น ตรวจเช็กรถพร้อมออกวิ่งรอบเช้า" /></div>
+        <button class="btn btn-ghost" style="margin-bottom:9px;padding:10px;font-size:13px;" onclick="snapAttendancePhoto()">📷 ถ่ายรูปยืนยันหน้างาน</button>
+        <div class="grid-2">
+          <button class="btn btn-emerald" style="padding:11px;font-size:13px;" onclick="submitAttendance('check_in')">🟢 เช็กชื่อเข้างาน</button>
+          <button class="btn btn-primary" style="padding:11px;font-size:13px;" onclick="submitAttendance('check_out')">🟠 เช็กชื่อออกงาน</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🆘 แจ้งเหตุฉุกเฉินด่วน (SOS)</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">ส่งพิกัดปัจจุบันแจ้งศูนย์ควบคุมและขึ้นเว็ปบอร์ดทันที</p>
+        <button class="btn btn-rose" onclick="sendSos()">🆘 แจ้งรถเสีย / อุบัติเหตุ / ขอความช่วยเหลือ</button>
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-ghost" style="padding:11px;font-size:13px;" onclick="checkServerAndOta(true)">🔄 เช็กอัปเดตแอป</button>
+        <button class="btn btn-ghost" style="padding:11px;font-size:13px;" onclick="driverLogout()">🚪 ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <!-- PAGE 2: JOBS -->
+    <div id="pg-jobs" class="page container">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:16px;">📦 งานขนส่งของฉัน</h2>
+        <button class="btn btn-ghost" style="width:auto;padding:7px 13px;font-size:12px;" onclick="loadJobs()">🔄 รีเฟรช</button>
+      </div>
+      <div id="jobsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <!-- PAGE 3: THAI OCR SCANNER & COD TRANSFER SLIP -->
+    <div id="pg-ocr" class="page container">
+      <div class="card">
+        <h2>📄 สแกนใบส่งของ / 💳 ส่งสลิปโอนเงิน COD</h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+          เลือกประเภทเอกสาร แล้วถ่ายรูปหรือเลือกภาพจากแกลเลอรี — ระบบ Thai OCR อ่านยอดเงิน/เลขอ้างอิง/เลขบิล ส่งตรวจเข้าศูนย์ควบคุมทันที
+        </p>
+        <label class="lbl">ประเภทเอกสารที่ส่ง</label>
+        <div class="input-wrap">
+          <select id="ocrDocMode">
+            <option value="pod">📄 ใบส่งของ / POD</option>
+            <option value="cod_slip">💳 สลิปโอนเงิน COD (ตรวจยอด/กันสลิปซ้ำ)</option>
+          </select>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn btn-primary" style="padding:11px;font-size:13px;" onclick="startOcrCamera()">📷 ถ่ายรูป</button>
+          <button class="btn btn-ghost" style="padding:11px;font-size:13px;" onclick="startOcrGallery()">🖼️ เลือกจากแกลเลอรี</button>
+        </div>
+        <div id="ocrBusy" style="display:none;color:var(--cyan);font-size:13px;padding:8px 0;">⏳ กำลังอ่านตัวอักษรภาษาไทย...</div>
+        <img id="ocrPreview" style="display:none;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;" />
+
+        <label class="lbl">ผูกกับใบงาน (ถ้ามี)</label>
+        <div class="input-wrap"><select id="ocrJobSelect"><option value="">-- ไม่ระบุใบงาน --</option></select></div>
+        <label class="lbl">เลขที่บิล / เลขอ้างอิงสลิป (ถ้ามี)</label>
+        <div class="input-wrap"><input id="ocrWaybill" class="input" placeholder="เช่น WB-2026-0084 หรือ Ref สลิป" /></div>
+        <label class="lbl">ข้อความที่อ่านได้จาก Thai OCR</label>
+        <div class="input-wrap"><textarea id="ocrText" rows="5" placeholder="กดปุ่มถ่ายรูปหรือเลือกภาพสลิปด้านบน..."></textarea></div>
+        <button class="btn btn-emerald" onclick="submitOcrPod()">✅ ส่งเอกสาร / สลิป + พิกัด GPS เข้าศูนย์</button>
+      </div>
+    </div>
+
+    <!-- PAGE 4: WEBBOARD -->
+    <div id="pg-wb" class="page container">
+      <div class="card">
+        <h2>✍️ โพสต์แจ้งหน้างานลงเว็ปบอร์ด</h2>
+        <div class="input-wrap">
+          <select id="wbCat">
+            <option value="แจ้งสภาพจราจร/หน้างาน">🚦 แจ้งสภาพจราจร / หน้างาน</option>
+            <option value="แจ้งรถเสีย/ฉุกเฉิน">🆘 แจ้งรถเสีย / ฉุกเฉิน</option>
+            <option value="เบิกค่าใช้จ่าย/บิล">🧾 เบิกค่าน้ำมัน / ทางด่วน</option>
+          </select>
+        </div>
+        <div class="input-wrap"><input id="wbTitle" class="input" placeholder="หัวข้อ เช่น รถติดหนักสายบางนา..." /></div>
+        <div class="input-wrap"><textarea id="wbContent" rows="3" placeholder="รายละเอียดเพิ่มเติม (แนบพิกัด GPS อัตโนมัติ)"></textarea></div>
+        <button class="btn btn-primary" onclick="postWebboard()">ส่งขึ้นเว็ปบอร์ดบริษัท</button>
+      </div>
+      <div id="wbList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="openTab('home', this)"><span class="tab-icon">🛰️</span>GPS กะงาน</button>
+      <button class="tab-btn" onclick="openTab('jobs', this)"><span class="tab-icon">📦</span>ใบงาน</button>
+      <button class="tab-btn" onclick="openTab('ocr', this)"><span class="tab-icon">📷</span>สแกน OCR</button>
+      <button class="tab-btn" onclick="openTab('wb', this)"><span class="tab-icon">💬</span>เว็ปบอร์ด</button>
+    </div>
+  </div>
+
+<script>
+  let SERVER_URL = 'https://residents-cut-subscriber-roman.trycloudflare.com';
+  let DRIVER_TOKEN = '';
+  let DRIVER = null;
+  let TRACKING = false;
+  let LAST_OCR_IMAGE = '';
+  let LAST_ATT_IMAGE = '';
+  let REG_PHOTOS = { profile: '', license: '', vehicle: '' };
+  let LAST_LAT = null, LAST_LNG = null;
+  let CURRENT_VERSION_CODE = 9;
+  let OTA_DOWNLOAD_URL = '';
+  let DEVICE_META = { device_model: '', device_os: '', app_version: '2.6.0', mdm_managed: false, mdm_asset_tag: '', enforce_gps: true };
+
+  function hasBridge() { return typeof window.FleetBridge !== 'undefined'; }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 3800);
+  }
+
+  function toggleServerConfig() {
+    const b = document.getElementById('serverConfigBox');
+    b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function switchAuthMode(mode) {
+    document.getElementById('boxDriverLogin').style.display = mode === 'driver' ? 'block' : 'none';
+    document.getElementById('boxRegister').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('segDriver').className = 'seg-btn' + (mode === 'driver' ? ' active' : '');
+    document.getElementById('segReg').className = 'seg-btn' + (mode === 'register' ? ' active-reg' : '');
+  }
+
+  async function api(path, opts = {}) {
+    const base = (SERVER_URL || '').trim().replace(/\/+$/, '');
+    if (!base) throw new Error('กรุณากรอก URL เซิร์ฟเวอร์ก่อน');
+    const fullUrl = base + path;
+    const method = (opts.method || 'GET').toUpperCase();
+    const bodyStr = opts.body ? String(opts.body) : '';
+
+    if (hasBridge() && typeof window.FleetBridge.nativeApiRequest === 'function') {
+      const rawResp = window.FleetBridge.nativeApiRequest(method, fullUrl, DRIVER_TOKEN || '', bodyStr);
+      const parsed = JSON.parse(rawResp || '{}');
+      let data = {};
+      try { data = JSON.parse(parsed.body || '{}'); } catch {}
+      if (!parsed.ok) {
+        throw new Error(data.detail || parsed.error || ('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (HTTP ' + (parsed.status || 0) + ')'));
+      }
+      return data;
+    }
+
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    if (DRIVER_TOKEN) headers['X-Driver-Token'] = DRIVER_TOKEN;
+    const res = await fetch(fullUrl, Object.assign({}, opts, { headers }));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ');
+    return data;
+  }
+
+  async function checkServerAndOta(userTriggered = false) {
+    const inp = document.getElementById('srvUrl');
+    if (inp && inp.value.trim()) SERVER_URL = inp.value.trim().replace(/\/+$/, '');
+    const dot = document.getElementById('connDot');
+    const lbl = document.getElementById('connLabel');
+    try {
+      await api('/api/health');
+      if (dot) dot.className = 'dot ok';
+      if (lbl) lbl.textContent = 'ออนไลน์ 4G/5G พร้อมใช้งาน';
+      const v = await api('/api/apk/version');
+      if (v && v.ready && Number(v.version_code) > CURRENT_VERSION_CODE) {
+        OTA_DOWNLOAD_URL = SERVER_URL + (v.download_url || '/api/apk/download');
+        document.getElementById('otaTitle').textContent = `🚀 มีเวอร์ชันใหม่ v${v.version_name} (${v.size_mb} MB)`;
+        document.getElementById('otaNotes').textContent = v.release_notes || 'ปรับปรุงประสิทธิภาพและความเสถียร';
+        document.getElementById('otaBanner').style.display = 'block';
+        if (userTriggered) toast('🚀 พบแอปเวอร์ชันใหม่ v' + v.version_name + ' กดอัปเดตได้เลย!');
+      } else if (userTriggered) {
+        toast('✅ แอปของคุณเป็นเวอร์ชันล่าสุดแล้ว (v' + DEVICE_META.app_version + ')');
+      }
+    } catch (e) {
+      if (dot) dot.className = 'dot err';
+      if (lbl) lbl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (แตะเพื่อตั้งค่า)';
+      if (userTriggered) toast('❌ ' + e.message);
+    }
+  }
+
+  function startOtaUpdate() {
+    if (!OTA_DOWNLOAD_URL) return;
+    document.getElementById('otaBtn').disabled = true;
+    document.getElementById('otaBtn').textContent = '⏳ กำลังโหลด...';
+    document.getElementById('otaBarBg').style.display = 'block';
+    document.getElementById('otaProgText').style.display = 'block';
+    if (hasBridge() && typeof window.FleetBridge.downloadAndInstallUpdate === 'function') {
+      window.FleetBridge.downloadAndInstallUpdate(OTA_DOWNLOAD_URL);
+    } else {
+      window.open(OTA_DOWNLOAD_URL, '_blank');
+    }
+  }
+
+  window.onOtaProgress = function(pct, msg) {
+    document.getElementById('otaBarFill').style.width = Math.min(100, Math.max(0, pct)) + '%';
+    document.getElementById('otaProgText').textContent = msg || ('กำลังดาวน์โหลด ' + pct + '%');
+    if (pct >= 100) {
+      document.getElementById('otaBtn').disabled = false;
+      document.getElementById('otaBtn').textContent = '⬇️ ติดตั้งอีกครั้ง';
+    }
+  };
+  window.onOtaError = function(msg) {
+    document.getElementById('otaBtn').disabled = false;
+    document.getElementById('otaBtn').textContent = '⬇️ ลองอัปเดตใหม่';
+    document.getElementById('otaProgText').style.color = '#fb7185';
+    document.getElementById('otaProgText').textContent = '❌ ' + msg;
+    toast('❌ ' + msg);
+  };
+
+  async function adminLoginInApp() {
+    const inp = document.getElementById('srvUrl');
+    if (inp && inp.value.trim()) SERVER_URL = inp.value.trim().replace(/\/+$/, '');
+    const username = document.getElementById('admUser').value.trim();
+    const password = document.getElementById('admPass').value;
+    const err = document.getElementById('admErr');
+    const btn = document.getElementById('admBtn');
+    err.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังเข้าสู่ศูนย์ควบคุม...';
+    await new Promise(r => setTimeout(r, 50));
+    try {
+      const res = await api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      if (hasBridge() && typeof window.FleetBridge.openAdminDashboard === 'function') {
+        window.FleetBridge.openAdminDashboard(SERVER_URL, res.token);
+      } else {
+        location.href = SERVER_URL + '/?admin_token=' + encodeURIComponent(res.token);
+      }
+    } catch (e) {
+      err.textContent = '❌ ' + e.message;
+      err.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = '👑 เข้าสู่ศูนย์ควบคุมแอดมิน';
+    }
+  }
+
+  function handleEnableGpsNow() {
+    if (!hasBridge()) return;
+    window.FleetBridge.requestPermissions();
+    window.FleetBridge.openLocationSettings();
+  }
+
+  function recheckGpsGate() {
+    if (!hasBridge()) return;
+    try {
+      const cfg = JSON.parse(window.FleetBridge.getConfig());
+      window.onGpsStatusChanged(!!cfg.gps_enabled, !!cfg.has_fine_loc, !!cfg.has_bg_loc);
+    } catch {}
+  }
+
+  window.onGpsStatusChanged = function(gpsOn, hasFine, hasBg) {
+    const gate = document.getElementById('gpsGateOverlay');
+    const desc = document.getElementById('gpsGateDesc');
+    // Only enforce GPS Gate when logged in as a Driver (never block Admin login or registration)
+    if (DRIVER_TOKEN && DEVICE_META.enforce_gps && (!gpsOn || !hasFine)) {
+      desc.textContent = !gpsOn
+        ? 'กรุณาเปิดสวิตช์ตำแหน่ง (GPS / Location) บนมือถือ เพื่อแสดงตำแหน่งรถและเริ่มใช้งานระบบขนส่ง'
+        : 'กรุณากดอนุญาตสิทธิ์เข้าถึงตำแหน่ง GPS (เลือก "อนุญาตตลอดเวลา") เพื่อให้ระบบขนส่งติดตามเส้นทางได้ต่อเนื่อง';
+      gate.style.display = 'flex';
+    } else {
+      gate.style.display = 'none';
+      if (DRIVER_TOKEN && !TRACKING && hasBridge() && gpsOn && hasFine) {
+        TRACKING = true;
+        updateGpsUi();
+        window.FleetBridge.startTracking();
+      }
+    }
+  };
+
+  function snapRegPhoto(slot) {
+    if (hasBridge()) window.FleetBridge.captureRegistrationPhoto(slot);
+    else toast('ฟีเจอร์ถ่ายรูปสมัครงานทำงานบนแอป Android APK');
+  }
+
+  function pickRegPhoto(slot) {
+    if (hasBridge() && typeof window.FleetBridge.pickRegistrationPhotoGallery === 'function') {
+      window.FleetBridge.pickRegistrationPhotoGallery(slot);
+    } else {
+      toast('ฟีเจอร์เลือกจากแกลเลอรีทำงานบนแอป Android APK');
+    }
+  }
+
+  window.onRegPhotoReady = function(jsonStr) {
+    try {
+      const r = JSON.parse(jsonStr);
+      if (r.ok && r.slot && r.photo_base64) {
+        REG_PHOTOS[r.slot] = r.photo_base64;
+        const pvMap = { profile: 'pvProfile', license: 'pvLicense', vehicle: 'pvVehicle' };
+        const lbMap = { profile: 'rgLblProfile', license: 'rgLblLicense', vehicle: 'rgLblVehicle' };
+        document.getElementById(pvMap[r.slot]).innerHTML = `<img src="${r.photo_base64}" />`;
+        document.getElementById(lbMap[r.slot]).textContent = '✓ ถ่ายแล้ว';
+        toast('✅ บันทึกรูปสมัครงานแล้ว');
+      }
+    } catch {}
+  };
+
+  async function driverRegister() {
+    const inp = document.getElementById('srvUrl');
+    if (inp && inp.value.trim()) SERVER_URL = inp.value.trim().replace(/\/+$/, '');
+    const errEl = document.getElementById('rgErr');
+    const resEl = document.getElementById('rgResult');
+    const btn = document.getElementById('rgSubmitBtn');
+    errEl.style.display = 'none';
+    resEl.style.display = 'none';
+
+    const fullName = document.getElementById('rgName').value.trim();
+    const phone = document.getElementById('rgPhone').value.trim();
+    const plate = document.getElementById('rgPlate').value.trim();
+    if (!fullName || !phone || !plate) {
+      errEl.textContent = '⚠️ กรุณากรอก ชื่อ-นามสกุล, เบอร์โทรศัพท์ และทะเบียนรถ ให้ครบถ้วนครับ';
+      errEl.style.display = 'block';
+      return;
+    }
+    if (!document.getElementById('rgConsent').checked) {
+      errEl.textContent = '⚠️ กรุณาติ๊กยินยอมเปิดใช้งาน GPS ก่อนลงทะเบียนครับ';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังส่งใบสมัคร...';
+    await new Promise(r => setTimeout(r, 60));
+
+    try {
+      const res = await api('/api/driver/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          full_name: fullName,
+          nickname: document.getElementById('rgNick').value.trim(),
+          phone,
+          line_id: document.getElementById('rgLine').value.trim(),
+          employee_id: document.getElementById('rgEmpId').value.trim(),
+          emergency_contact: document.getElementById('rgEmgName').value.trim(),
+          emergency_phone: document.getElementById('rgEmgPhone').value.trim(),
+          license_no: document.getElementById('rgLicNo').value.trim(),
+          license_type: document.getElementById('rgLicType').value,
+          license_expiry: document.getElementById('rgLicExp').value,
+          vehicle_plate: plate,
+          vehicle_brand: document.getElementById('rgBrand').value.trim(),
+          vehicle_type: document.getElementById('rgVType').value.trim(),
+          pin_code: document.getElementById('rgPin').value.trim() || '1234',
+          assigned_zone: document.getElementById('rgZone').value.trim(),
+          address: document.getElementById('rgAddr').value.trim(),
+          consent_accepted: true,
+          device_model: DEVICE_META.device_model,
+          device_os: DEVICE_META.device_os,
+          app_version: DEVICE_META.app_version,
+          mdm_managed: DEVICE_META.mdm_managed ? 1 : 0,
+          mdm_asset_tag: DEVICE_META.mdm_asset_tag,
+          profile_photo_base64: REG_PHOTOS.profile || '',
+          license_photo_base64: REG_PHOTOS.license || '',
+          vehicle_photo_base64: REG_PHOTOS.vehicle || '',
+        }),
+      });
+      resEl.style.display = 'block';
+      resEl.innerHTML = `✅ <b>ส่งใบสมัครสำเร็จแล้ว!</b><br/>รหัสพนักงานของคุณ: <b style="font-size:19px;color:#fff;">${esc(res.driver_code)}</b><br/>แจ้งแอดมินกด <b>"อนุมัติรับเข้าทำงาน"</b> แล้วกลับมาล็อกอินที่แท็บ <b>🚛 พนักงาน</b> ได้เลยครับ`;
+      document.getElementById('drvCode').value = res.driver_code;
+      document.getElementById('drvPin').value = document.getElementById('rgPin').value.trim() || '1234';
+      resEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('✅ ส่งใบสมัครสำเร็จ! รหัส ' + res.driver_code);
+    } catch (e) {
+      errEl.textContent = '❌ ส่งใบสมัครไม่สำเร็จ: ' + e.message;
+      errEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ ส่งใบสมัครพนักงานขับรถ';
+    }
+  }
+
+  function updateGpsUi() {
+    const pill = document.getElementById('gpsPill');
+    const btn = document.getElementById('toggleGpsBtn');
+    if (TRACKING) {
+      pill.textContent = '● GPS ทำงานสด';
+      pill.className = 'pill pill-on';
+      btn.textContent = '⏹️ ปิดกะ & หยุดส่ง GPS';
+      btn.className = 'btn btn-rose';
+    } else {
+      pill.textContent = 'GPS ปิด';
+      pill.className = 'pill pill-off';
+      btn.textContent = '▶️ เริ่มกะ & เปิด GPS เบื้องหลัง';
+      btn.className = 'btn btn-emerald';
+    }
+  }
+
+  async function driverLogin() {
+    const inp = document.getElementById('srvUrl');
+    if (inp && inp.value.trim()) SERVER_URL = inp.value.trim().replace(/\/+$/, '');
+    const code = document.getElementById('drvCode').value.trim();
+    const pin = document.getElementById('drvPin').value.trim();
+    const err = document.getElementById('drvErr');
+    const btn = document.getElementById('drvBtn');
+    err.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังเข้าสู่ระบบ...';
+    await new Promise(r => setTimeout(r, 50));
+    try {
+      const res = await api('/api/driver/login', {
+        method: 'POST',
+        body: JSON.stringify({ driver_code: code, pin_code: pin }),
+      });
+      DRIVER_TOKEN = res.api_token;
+      DRIVER = res.driver;
+      if (hasBridge()) {
+        window.FleetBridge.saveSession(SERVER_URL, DRIVER_TOKEN, JSON.stringify(DRIVER));
+        window.FleetBridge.requestPermissions();
+        window.FleetBridge.startTracking();
+        TRACKING = true;
+      }
+      showApp();
+      recheckGpsGate();
+      toast('✅ ยินดีต้อนรับ ' + DRIVER.full_name);
+    } catch (e) {
+      err.textContent = '❌ ' + e.message;
+      err.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 เข้าสู่ระบบพนักงาน & เปิด GPS';
+    }
+  }
+
+  function driverLogout() {
+    if (hasBridge()) window.FleetBridge.clearSession();
+    DRIVER_TOKEN = '';
+    DRIVER = null;
+    TRACKING = false;
+    document.getElementById('gpsGateOverlay').style.display = 'none';
+    document.getElementById('appShell').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function showApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appShell').style.display = 'block';
+    document.getElementById('hdrName').textContent = DRIVER.full_name + ' (' + DRIVER.driver_code + ')';
+    document.getElementById('hdrSub').textContent = '🚛 ' + DRIVER.vehicle_plate;
+    updateGpsUi();
+    refreshBleMeshCard();
+    loadJobs();
+    loadWebboard();
+  }
+
+  async function toggleGps() {
+    TRACKING = !TRACKING;
+    updateGpsUi();
+    try { await api('/api/driver/shift', { method: 'POST', body: JSON.stringify({ active: TRACKING }) }); } catch {}
+    if (hasBridge()) {
+      if (TRACKING) window.FleetBridge.startTracking();
+      else window.FleetBridge.stopTracking();
+    }
+    toast(TRACKING ? '🛰️ เปิดระบบติดตาม GPS เบื้องหลังแล้ว' : '⏹️ หยุดส่งพิกัด GPS แล้ว');
+  }
+
+  function pingGpsNow() { if (hasBridge()) window.FleetBridge.pingNow(); toast('📡 กำลังส่งพิกัดล่าสุด...'); }
+  function fixBatteryAndPerms() { if (hasBridge()) { window.FleetBridge.requestPermissions(); window.FleetBridge.requestBatteryWhitelist(); } }
+
+  function confirmEnableBleMesh() {
+    if (!hasBridge()) return toast('ใช้งานระบบ BLE Mesh ได้เฉพาะบนแอป Android');
+    if (window.FleetBridge.enableBleMesh) {
+      window.FleetBridge.enableBleMesh();
+      setTimeout(refreshBleMeshCard, 800);
+    } else {
+      window.FleetBridge.requestPermissions();
+    }
+  }
+
+  function refreshBleMeshCard() {
+    const pill = document.getElementById('bleMeshPill');
+    const desc = document.getElementById('bleMeshDesc');
+    const btn = document.getElementById('bleMeshBtn');
+    const boostBtn = document.getElementById('bleBoostBtn');
+    const cellBox = document.getElementById('cellTowerBox');
+    if (!pill || !desc || !btn) return;
+    if (!hasBridge()) {
+      pill.textContent = 'Web Mode';
+      pill.className = 'pill pill-off';
+      if (cellBox) cellBox.textContent = '🗼 เสาสัญญาณ: รองรับบนแอป Android APK';
+      return;
+    }
+    try {
+      const st = JSON.parse(window.FleetBridge.getNativeState() || '{}');
+      const hasPerm = !!st.has_ble_perms;
+      const hasPhone = !!st.has_phone_perm;
+      const btOn = !!st.bt_enabled;
+      const adv = !!st.ble_advertising;
+      const scn = !!st.ble_scanning;
+      const relayed = Number(st.ble_relayed_count || 0);
+      const err = st.ble_error || '';
+      if (cellBox) {
+        cellBox.textContent = '🗼 ' + (st.cell_display || 'กำลังอ่านเสาสัญญาณซิม...');
+      }
+      if (!hasPerm || !hasPhone) {
+        pill.textContent = 'รอการยืนยัน';
+        pill.className = 'pill pill-off';
+        desc.textContent = 'กรุณากดปุ่มด้านล่างเพื่ออนุญาตสิทธิ์ Bluetooth (BLE Mesh) และสิทธิ์อ่านเสาสัญญาณโทรศัพท์ (SIM)';
+        btn.textContent = '📡 ยืนยันสิทธิ์ Bluetooth & เสาสัญญาณ';
+        btn.style.display = 'block';
+        if (boostBtn) boostBtn.style.display = 'none';
+      } else if (!btOn) {
+        pill.textContent = 'Bluetooth ปิด';
+        pill.className = 'pill pill-off';
+        desc.textContent = 'อนุญาตสิทธิ์แล้ว แต่ Bluetooth ในเครื่องปิดอยู่ แตะด้านล่างเพื่อเปิดใช้งานระบบฝากส่งพิกัด';
+        btn.textContent = '📡 เปิด Bluetooth เพื่อให้รถเพื่อนช่วยส่งพิกัด';
+        btn.style.display = 'block';
+        if (boostBtn) boostBtn.style.display = 'none';
+      } else if (adv) {
+        pill.textContent = '● ปล่อยสัญญาณออฟไลน์';
+        pill.className = 'pill pill-on';
+        desc.textContent = 'กำลังกระจาย BLE Beacon (กำลังส่งสูง) ขอฝากรถเพื่อนส่งพิกัดแทน · ช่วยส่งเพื่อนแล้ว ' + relayed + ' ครั้ง' + (err ? ' [' + err + ']' : '');
+        btn.style.display = 'none';
+        if (boostBtn) boostBtn.style.display = 'none';
+      } else {
+        pill.textContent = scn ? '● ค้นหาเพื่อน 24 ชม.' : '● BLE พร้อม';
+        pill.className = 'pill pill-on';
+        desc.textContent = (scn ? 'เปิดสแกนค้นหารถเพื่อนที่ไม่มีเน็ตตลอดเวลา (ทำงานแม้จอดับ)' : 'BLE พร้อมทำงาน') + ' · ช่วยส่งเพื่อนแล้ว ' + relayed + ' ครั้ง' + (err ? ' [' + err + ']' : '');
+        btn.style.display = 'none';
+        if (boostBtn) boostBtn.style.display = 'block';
+      }
+    } catch {}
+  }
+
+  window.onPermissionsUpdated = function() {
+    refreshBleMeshCard();
+  };
+  setInterval(() => { if (DRIVER) refreshBleMeshCard(); }, 10000);
+
+  function snapAttendancePhoto() {
+    if (hasBridge()) window.FleetBridge.captureAttendancePhoto();
+    else toast('ฟีเจอร์ถ่ายรูปเช็กชื่อทำงานบนแอป Android APK');
+  }
+  window.onAttendancePhotoReady = function(jsonStr) {
+    try {
+      const r = JSON.parse(jsonStr);
+      if (r.ok && r.photo_base64) {
+        LAST_ATT_IMAGE = r.photo_base64;
+        const img = document.getElementById('attPreview');
+        img.src = LAST_ATT_IMAGE; img.style.display = 'block';
+        toast('✅ ถ่ายรูปเช็กชื่อเรียบร้อย กดปุ่มเข้างานหรือออกงานได้เลย');
+      }
+    } catch {}
+  };
+
+  async function submitAttendance(checkType) {
+    try {
+      const res = await api('/api/driver/attendance', {
+        method: 'POST',
+        body: JSON.stringify({ check_type: checkType, note: document.getElementById('attNote').value.trim(), photo_base64: LAST_ATT_IMAGE, lat: LAST_LAT, lng: LAST_LNG }),
+      });
+      document.getElementById('attNote').value = '';
+      document.getElementById('attPreview').style.display = 'none';
+      LAST_ATT_IMAGE = '';
+      if (checkType === 'check_in' && !TRACKING) { TRACKING = true; updateGpsUi(); if (hasBridge()) window.FleetBridge.startTracking(); }
+      else if (checkType === 'check_out' && TRACKING) { TRACKING = false; updateGpsUi(); if (hasBridge()) window.FleetBridge.stopTracking(); }
+      toast(checkType === 'check_in' ? '🟢 เช็กชื่อเข้างานสำเร็จ' : '🟠 เช็กชื่อออกงานสำเร็จ');
+    } catch (e) { toast('❌ ' + e.message); }
+  }
+
+  async function sendSos() {
+    if (!confirm('ยืนยันส่งสัญญาณแจ้งเหตุฉุกเฉินถึงศูนย์ควบคุมทันที?')) return;
+    try {
+      await api('/api/driver/webboard', {
+        method: 'POST',
+        body: JSON.stringify({
+          category: 'แจ้งรถเสีย/ฉุกเฉิน',
+          title: '🆘 SOS ด่วนจาก ' + DRIVER.full_name + ' (' + DRIVER.vehicle_plate + ')',
+          content: 'พนักงานกดปุ่มขอความช่วยเหลือฉุกเฉิน โทร: ' + (DRIVER.phone || '-'),
+          lat: LAST_LAT, lng: LAST_LNG,
+        }),
+      });
+      toast('🆘 ส่งสัญญาณฉุกเฉินถึงศูนย์ควบคุมแล้ว!');
+    } catch (e) { toast('❌ ' + e.message); }
+  }
+
+  async function loadJobs() {
+    try {
+      const res = await api('/api/driver/jobs');
+      const jobs = res.jobs || [];
+      document.getElementById('ocrJobSelect').innerHTML = '<option value="">-- ไม่ระบุใบงาน --</option>' +
+        jobs.map(j => `<option value="${j.id}">${esc(j.job_code)} - ${esc(j.customer_name)}</option>`).join('');
+      document.getElementById('jobsContainer').innerHTML = jobs.map(j => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <strong style="color:var(--cyan);">${esc(j.job_code)}</strong>
+            <span class="pill ${j.status==='delivered'?'pill-on':'pill-off'}">${esc(j.status)}</span>
+          </div>
+          <div style="font-weight:700;">${esc(j.customer_name)}</div>
+          <div style="font-size:12px;color:var(--muted);margin:4px 0;">📍 ${esc(j.pickup_address)} → ${esc(j.dropoff_address)}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">📦 ${esc(j.cargo_note || '-')} ${j.cod_amount>0?'· 💰 COD ฿'+j.cod_amount:''}</div>
+          <div class="grid-2">
+            <button class="btn btn-primary" style="padding:9px;font-size:12.5px;" onclick="setJobStatus('${j.id}','in_transit')">🚛 กำลังไปส่ง</button>
+            <button class="btn btn-emerald" style="padding:9px;font-size:12.5px;" onclick="goScanJob('${j.id}','${esc(j.job_code)}')">📷 สแกนบิลปิดงาน</button>
+          </div>
+        </div>
+      `).join('') || '<div class="card" style="text-align:center;color:var(--muted);">ยังไม่มีใบงานค้าง</div>';
+    } catch {}
+  }
+
+  async function setJobStatus(jobId, status) {
+    try { await api(`/api/driver/jobs/${jobId}/status`, { method: 'POST', body: JSON.stringify({ status }) }); toast('✅ อัปเดตสถานะแล้ว'); loadJobs(); }
+    catch (e) { toast('❌ ' + e.message); }
+  }
+  function goScanJob(jobId, jobCode) {
+    document.getElementById('ocrJobSelect').value = jobId;
+    document.getElementById('ocrWaybill').value = jobCode;
+    openTab('ocr', document.querySelectorAll('.tab-btn')[2]);
+  }
+  function startOcrCamera() { if (hasBridge()) window.FleetBridge.captureOcrPhoto(); else toast('ใช้กล้องบนแอป Android APK'); }
+  function startOcrGallery() { if (hasBridge()) window.FleetBridge.pickOcrGallery(); else toast('ใช้คลังภาพบนแอป Android APK'); }
+  window.onNativeOcrBusy = function(msg) { const el = document.getElementById('ocrBusy'); el.textContent = '⏳ ' + msg; el.style.display = 'block'; };
+  window.onNativeOcrResult = function(jsonStr) {
+    document.getElementById('ocrBusy').style.display = 'none';
+    try {
+      const r = JSON.parse(jsonStr);
+      if (!r.ok) return toast('❌ ' + (r.error || 'OCR ไม่สำเร็จ'));
+      document.getElementById('ocrText').value = r.text || '';
+      LAST_OCR_IMAGE = r.image_base64 || '';
+      if (LAST_OCR_IMAGE) { const img = document.getElementById('ocrPreview'); img.src = LAST_OCR_IMAGE; img.style.display = 'block'; }
+      const m = (r.text || '').match(/\b((?:WB|DO|INV|TH)[-/]?\d{4,14})\b/i);
+      if (m && !document.getElementById('ocrWaybill').value) document.getElementById('ocrWaybill').value = m[1];
+      toast('✅ อ่านข้อความ Thai OCR สำเร็จ');
+    } catch {}
+  };
+  async function submitOcrPod() {
+    const text = document.getElementById('ocrText').value.trim();
+    if (!text && !LAST_OCR_IMAGE) return toast('กรุณาถ่ายรูปหรือเลือกภาพเอกสาร/สลิปก่อน');
+    const mode = document.getElementById('ocrDocMode') ? document.getElementById('ocrDocMode').value : 'pod';
+    try {
+      if (mode === 'cod_slip') {
+        const res = await api('/api/driver/cod-slip', {
+          method: 'POST',
+          body: JSON.stringify({
+            job_id: document.getElementById('ocrJobSelect').value || null,
+            ref_no: document.getElementById('ocrWaybill').value.trim(),
+            ocr_text: text,
+            image_base64: LAST_OCR_IMAGE,
+            lat: LAST_LAT, lng: LAST_LNG,
+          }),
+        });
+        document.getElementById('ocrText').value = ''; document.getElementById('ocrWaybill').value = '';
+        document.getElementById('ocrPreview').style.display = 'none'; LAST_OCR_IMAGE = '';
+        toast(res.is_duplicate ? '⚠️ ส่งสลิปแล้ว (ระบบแจ้งเตือน: เลขอ้างอิงซ้ำ!)' : '💳 ส่งสลิปโอนเงิน COD เข้าแอดมินตรวจเรียบร้อย!');
+      } else {
+        const res = await api('/api/driver/ocr-pod', {
+          method: 'POST',
+          body: JSON.stringify({ job_id: document.getElementById('ocrJobSelect').value || null, waybill_no: document.getElementById('ocrWaybill').value.trim(), ocr_text: text, image_base64: LAST_OCR_IMAGE, lat: LAST_LAT, lng: LAST_LNG }),
+        });
+        document.getElementById('ocrText').value = ''; document.getElementById('ocrWaybill').value = '';
+        document.getElementById('ocrPreview').style.display = 'none'; LAST_OCR_IMAGE = '';
+        toast('✅ ส่งบิล OCR (' + res.pod.waybill_no + ') สำเร็จ!');
+      }
+      loadJobs();
+    } catch (e) { toast('❌ ' + e.message); }
+  }
+
+  async function loadWebboard() {
+    try {
+      const res = await api('/api/driver/webboard');
+      document.getElementById('wbList').innerHTML = (res.posts || []).map(p => `
+        <div class="card">
+          <div style="font-size:11.5px;color:var(--cyan);margin-bottom:4px;">${p.pinned?'📌 ':''}${esc(p.category)} · ${esc(p.author_name)}</div>
+          <div style="font-weight:700;margin-bottom:5px;">${esc(p.title)}</div>
+          <div style="font-size:13px;color:#cbd5e1;white-space:pre-wrap;">${esc(p.content)}</div>
+        </div>
+      `).join('');
+    } catch {}
+  }
+  async function postWebboard() {
+    const title = document.getElementById('wbTitle').value.trim();
+    const content = document.getElementById('wbContent').value.trim();
+    if (!title || !content) return toast('กรุณากรอกหัวข้อและรายละเอียด');
+    try {
+      await api('/api/driver/webboard', { method: 'POST', body: JSON.stringify({ category: document.getElementById('wbCat').value, title, content, lat: LAST_LAT, lng: LAST_LNG }) });
+      document.getElementById('wbTitle').value = ''; document.getElementById('wbContent').value = '';
+      toast('✅ โพสต์ลงเว็ปบอร์ดแล้ว'); loadWebboard();
+    } catch (e) { toast('❌ ' + e.message); }
+  }
+
+  window.onNativeTelemetry = function(jsonStr) {
+    try {
+      const p = JSON.parse(jsonStr);
+      LAST_LAT = p.lat; LAST_LNG = p.lng;
+      document.getElementById('mSpeed').textContent = Math.round(p.speed_kmh || 0);
+      document.getElementById('mAcc').textContent = Math.round(p.accuracy_m || 0);
+      document.getElementById('mLat').textContent = Number(p.lat).toFixed(5);
+      document.getElementById('mLng').textContent = Number(p.lng).toFixed(5);
+    } catch {}
+  };
+  window.onNativeCommand = function(jsonStr) {
+    try {
+      const c = JSON.parse(jsonStr);
+      const pl = JSON.parse(c.payload_json || '{}');
+      document.getElementById('cmdTitle').textContent = '🚨 ' + (pl.title || 'คำสั่งจากศูนย์ควบคุม');
+      document.getElementById('cmdBody').textContent = pl.message || c.command_type;
+      document.getElementById('cmdBanner').style.display = 'block';
+      toast('🚨 ' + (pl.title || c.command_type));
+    } catch {}
+  };
+
+  function openTab(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('pg-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'jobs') loadJobs();
+    if (name === 'wb') loadWebboard();
+  }
+
+  // Boot & Auto-Check OTA Updates
+  (function init() {
+    if (hasBridge()) {
+      try {
+        const cfg = JSON.parse(window.FleetBridge.getConfig());
+        SERVER_URL = cfg.server_url || SERVER_URL;
+        document.getElementById('srvUrl').value = SERVER_URL;
+        if (cfg.last_driver_code && !document.getElementById('drvCode').value) {
+          document.getElementById('drvCode').value = cfg.last_driver_code;
+        }
+        TRACKING = !!cfg.tracking_active;
+        CURRENT_VERSION_CODE = Number(cfg.version_code || 5);
+        DEVICE_META = {
+          device_model: cfg.device_model || '',
+          device_os: cfg.device_os || '',
+          app_version: cfg.app_version || '2.0.0',
+          mdm_managed: !!cfg.mdm_managed,
+          mdm_asset_tag: cfg.mdm_asset_tag || '',
+          enforce_gps: cfg.enforce_gps !== false,
+        };
+        document.getElementById('appVerLabel').textContent = DEVICE_META.app_version;
+        if (cfg.mdm_managed) {
+          const b = document.getElementById('mdmBadgeLogin');
+          b.textContent = '🏢 อุปกรณ์บริษัท (Android Enterprise MDM)' + (cfg.mdm_asset_tag ? ' · ' + cfg.mdm_asset_tag : '');
+          b.style.display = 'block';
+        }
+        if (cfg.last_lat) {
+          LAST_LAT = cfg.last_lat; LAST_LNG = cfg.last_lng;
+          document.getElementById('mLat').textContent = Number(cfg.last_lat).toFixed(5);
+          document.getElementById('mLng').textContent = Number(cfg.last_lng).toFixed(5);
+          document.getElementById('mSpeed').textContent = Math.round(cfg.last_speed_kmh || 0);
+        }
+        if (cfg.driver_token && cfg.driver_json) {
+          DRIVER_TOKEN = cfg.driver_token;
+          DRIVER = JSON.parse(cfg.driver_json);
+          showApp();
+          window.onGpsStatusChanged(!!cfg.gps_enabled, !!cfg.has_fine_loc, !!cfg.has_bg_loc);
+        }
+      } catch {}
+    } else {
+      document.getElementById('srvUrl').value = SERVER_URL;
+    }
+    setTimeout(() => checkServerAndOta(false), 350);
+  })();
+</script>
+</body>
+</html>

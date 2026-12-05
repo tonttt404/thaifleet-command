@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สมัครงานพนักงานขับรถ — ThaiFleet Logistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060b16;
+      --card: #0e172a;
+      --border: rgba(148,163,184,0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Prompt', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #102140 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+      font-size: 14px;
+    }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .hero {
+      text-align: center; margin-bottom: 18px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 99px;
+      background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35);
+      color: var(--cyan); font-size: 12px; font-weight: 500; margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 22px; font-weight: 700; }
+    .hero p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .card {
+      background: rgba(14, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+    }
+    .sec-title {
+      font-size: 15px; font-weight: 600; color: var(--cyan);
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+    .input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: #070d1b; border: 1px solid var(--border);
+      color: #fff; font-family: inherit; font-size: 13.5px; outline: none;
+    }
+    .input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56,189,248,0.16); }
+
+    .photo-slot {
+      background: #070d1b; border: 1px dashed rgba(148,163,184,0.35);
+      border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .photo-preview {
+      position: relative; width: 100%; height: 115px; border-radius: 9px;
+      overflow: hidden; background: #0b1326; margin-bottom: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 11px;
+    }
+    .photo-preview img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 12px; border-radius: 11px; border: none;
+      font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+      text-decoration: none; color: #fff;
+    }
+    .btn-emerald { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); }
+    .btn-ghost {
+      background: rgba(148,163,184,0.12); border: 1px solid var(--border);
+      color: #e2e8f0; padding: 7px 10px; font-size: 12px;
+    }
+
+    #successBox { display: none; text-align: center; }
+    .code-pill {
+      display: inline-block; margin: 12px 0; padding: 10px 24px;
+      border-radius: 12px; background: rgba(16,185,129,0.16);
+      border: 2px solid var(--emerald); color: #34d399;
+      font-size: 26px; font-weight: 700; letter-spacing: 1px;
+    }
+    .err-msg {
+      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(244,63,94,0.16); border: 1px solid rgba(244,63,94,0.45);
+      color: #fda4af; font-size: 13px;
+    }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="hero-badge">🚛 ThaiFleet Logistics · ระบบรับสมัครพนักงานขับรถ</div>
+      <h1>แบบฟอร์มลงทะเบียนพนักงานขับรถ</h1>
+      <p>กรอกข้อมูลและถ่ายรูปหลักฐานผ่านหน้าเว็บนี้ได้ทันที เมื่อแอดมินอนุมัติแล้วจึงล็อกอินเข้าใช้งานแอป APK ครับ</p>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div id="successBox" class="card">
+      <div style="font-size:48px;">🎉✅</div>
+      <h2 style="font-size:20px;margin-top:8px;">ส่งใบสมัครเรียบร้อยแล้ว!</h2>
+      <p style="color:var(--muted);margin-top:4px;">กรุณาจดหรือแคปหน้าจอรหัสพนักงานของคุณด้านล่าง และแจ้งหัวหน้างานเพื่อกดอนุมัติ</p>
+      <div class="code-pill" id="resDriverCode">DRV-XXX</div>
+      <div style="font-size:13px;color:#cbd5e1;margin-bottom:16px;">
+        รหัส PIN ที่คุณตั้งไว้: <b id="resPin" style="color:var(--cyan);">1234</b><br/>
+        URL เซิร์ฟเวอร์สำหรับใส่ในแอป: <b id="resServerUrl" style="color:var(--cyan);"></b>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="/api/apk/download" class="btn btn-primary">⬇️ ดาวน์โหลดแอปคนขับ (ThaiFleet Driver APK)</a>
+        <button class="btn btn-ghost" onclick="location.reload()">📝 ลงทะเบียนพนักงานคนถัดไป</button>
+      </div>
+    </div>
+
+    <!-- REGISTRATION FORM -->
+    <form id="regForm" onsubmit="submitWebRegistration(event)">
+      <div class="card">
+        <div class="sec-title">1. ข้อมูลส่วนตัว &amp; ช่องทางติดต่อ</div>
+        <div class="grid-2">
+          <div class="field"><label>ชื่อ-นามสกุล *</label><input id="fName" class="input" required placeholder="เช่น สมชาย ใจดี" /></div>
+          <div class="field"><label>ชื่อเล่น</label><input id="fNick" class="input" placeholder="เช่น ชาย" /></div>
+          <div class="field"><label>เบอร์โทรศัพท์มือถือ *</label><input id="fPhone" class="input" required placeholder="08x-xxx-xxxx" /></div>
+          <div class="field"><label>LINE ID</label><input id="fLine" class="input" placeholder="ไอดีไลน์สำหรับติดต่อหน้างาน" /></div>
+          <div class="field"><label>ชื่อผู้ติดต่อฉุกเฉิน (ญาติ/คู่สมรส)</label><input id="fEmgName" class="input" placeholder="ชื่อผู้ติดต่อฉุกเฉิน" /></div>
+          <div class="field"><label>เบอร์ผู้ติดต่อฉุกเฉิน</label><input id="fEmgPhone" class="input" placeholder="08x-xxx-xxxx" /></div>
+        </div>
+        <div class="field"><label>ที่อยู่ปัจจุบัน</label><input id="fAddr" class="input" placeholder="แขวง/ตำบล เขต/อำเภอ จังหวัด" /></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">2. ข้อมูลใบขับขี่ &amp; รถขนส่ง</div>
+        <div class="grid-2">
+          <div class="field"><label>เลขที่ใบขับขี่</label><input id="fLicNo" class="input" placeholder="เลขใบขับขี่ 8 หลัก" /></div>
+          <div class="field">
+            <label>ประเภทใบขับขี่</label>
+            <select id="fLicType">
+              <option value="ท.2 (รถบรรทุก)">ท.2 (รถบรรทุก)</option>
+              <option value="ท.3 (รถพ่วง/เทรลเลอร์)">ท.3 (รถพ่วง/เทรลเลอร์)</option>
+              <option value="ท.1 / บ.1 (กระบะ)">ท.1 / บ.1 (กระบะ)</option>
+              <option value="ส่วนบุคคล">ใบขับขี่ส่วนบุคคล</option>
+            </select>
+          </div>
+          <div class="field"><label>วันหมดอายุใบขับขี่</label><input id="fLicExp" class="input" type="date" /></div>
+          <div class="field"><label>รหัสพนักงาน HR (ถ้ามี)</label><input id="fEmpId" class="input" placeholder="เว้นว่างได้หากยังไม่มี" /></div>
+          <div class="field"><label>ทะเบียนรถ *</label><input id="fPlate" class="input" required placeholder="เช่น 72-1234 กทม." /></div>
+          <div class="field"><label>ยี่ห้อ / รุ่นรถ</label><input id="fBrand" class="input" placeholder="เช่น Isuzu NPR / Toyota Revo" /></div>
+          <div class="field"><label>ประเภทรถ</label><input id="fVType" class="input" value="รถกระบะตู้ทึบ" /></div>
+          <div class="field"><label>โซนพื้นที่วิ่งงาน</label><input id="fZone" class="input" value="กทม. - ปริมณฑล" /></div>
+        </div>
+        <div class="field">
+          <label>ตั้งรหัส PIN 4 หลัก (สำหรับใช้ล็อกอินแอปคนขับ) *</label>
+          <input id="fPin" class="input" required maxlength="8" value="1234" placeholder="ตัวเลข 4 หลัก เช่น 1234" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">3. รูปภาพสมัครงาน &amp; หลักฐานประจำตัว (ถ่ายจากกล้องมือถือหรือเลือกจากเครื่อง)</div>
+        <div class="grid-3">
+          <div class="photo-slot">
+            <div style="font-size:12px;color:var(--cyan);font-weight:600;margin-bottom:6px;">👤 รูปถ่ายพนักงาน</div>
+            <div class="photo-preview" id="prevProfile"><span style="font-size:28px;">👤</span><span>ยังไม่ได้เลือกรูป</span></div>
+            <label class="btn btn-ghost" style="cursor:pointer;">
+              📷 ถ่าย/เลือกรูป
+              <input type="file" accept="image/*" capture="user" style="display:none;" onchange="loadPhoto('profile', this)" />
+            </label>
+          </div>
+          <div class="photo-slot">
+            <div style="font-size:12px;color:var(--amber);font-weight:600;margin-bottom:6px;">🪪 รูปใบขับขี่</div>
+            <div class="photo-preview" id="prevLicense"><span style="font-size:28px;">🪪</span><span>ยังไม่ได้เลือกรูป</span></div>
+            <label class="btn btn-ghost" style="cursor:pointer;">
+              📷 ถ่าย/เลือกรูป
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="loadPhoto('license', this)" />
+            </label>
+          </div>
+          <div class="photo-slot">
+            <div style="font-size:12px;color:var(--emerald);font-weight:600;margin-bottom:6px;">🚛 รูปรถ / ทะเบียน</div>
+            <div class="photo-preview" id="prevVehicle"><span style="font-size:28px;">🚛</span><span>ยังไม่ได้เลือกรูป</span></div>
+            <label class="btn btn-ghost" style="cursor:pointer;">
+              📷 ถ่าย/เลือกรูป
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="loadPhoto('vehicle', this)" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#cbd5e1;line-height:1.6;margin-bottom:14px;cursor:pointer;">
+          <input id="fConsent" type="checkbox" required checked style="margin-top:4px;transform:scale(1.2);" />
+          <span>ข้าพเจ้ารับรองว่าข้อมูลข้างต้นเป็นความจริง และยินยอมให้ระบบแอปพลิเคชัน <b>ThaiFleet Driver</b> เปิดใช้งานตำแหน่ง GPS ระหว่างชั่วโมงปฏิบัติงานขนส่ง เพื่อความปลอดภัยและการตรวจสอบการส่งมอบสินค้าของบริษัท</span>
+        </label>
+        <div id="errBox" class="err-msg"></div>
+        <button id="submitBtn" type="submit" class="btn btn-emerald">✅ ส่งใบสมัครพนักงานขับรถ</button>
+        <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--muted);">
+          ผู้ดูแลระบบ? <a href="/" style="color:var(--cyan);">เข้าหน้าศูนย์ควบคุม Admin</a>
+        </div>
+      </div>
+    </form>
+  </div>
+
+<script>
+  const PHOTOS = { profile: '', license: '', vehicle: '' };
+
+  function compressImageFile(file, maxDim = 1024) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function loadPhoto(slot, input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      const b64 = await compressImageFile(file, 1024);
+      PHOTOS[slot] = b64;
+      const idMap = { profile: 'prevProfile', license: 'prevLicense', vehicle: 'prevVehicle' };
+      document.getElementById(idMap[slot]).innerHTML = `<img src="${b64}" alt="${slot}" />`;
+    } catch {
+      alert('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่');
+    }
+  }
+
+  async function submitWebRegistration(e) {
+    e.preventDefault();
+    const err = document.getElementById('errBox');
+    err.style.display = 'none';
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังส่งข้อมูลและอัปโหลดรูปภาพ...';
+
+    try {
+      const res = await fetch('/api/driver/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: document.getElementById('fName').value.trim(),
+          nickname: document.getElementById('fNick').value.trim(),
+          phone: document.getElementById('fPhone').value.trim(),
+          line_id: document.getElementById('fLine').value.trim(),
+          emergency_contact: document.getElementById('fEmgName').value.trim(),
+          emergency_phone: document.getElementById('fEmgPhone').value.trim(),
+          address: document.getElementById('fAddr').value.trim(),
+          license_no: document.getElementById('fLicNo').value.trim(),
+          license_type: document.getElementById('fLicType').value,
+          license_expiry: document.getElementById('fLicExp').value,
+          employee_id: document.getElementById('fEmpId').value.trim(),
+          vehicle_plate: document.getElementById('fPlate').value.trim(),
+          vehicle_brand: document.getElementById('fBrand').value.trim(),
+          vehicle_type: document.getElementById('fVType').value.trim(),
+          assigned_zone: document.getElementById('fZone').value.trim(),
+          pin_code: document.getElementById('fPin').value.trim() || '1234',
+          consent_accepted: document.getElementById('fConsent').checked,
+          device_model: 'สมัครผ่านหน้าเว็บ (' + (navigator.platform || 'Browser') + ')',
+          device_os: 'Web Browser',
+          app_version: 'web-reg',
+          profile_photo_base64: PHOTOS.profile,
+          license_photo_base64: PHOTOS.license,
+          vehicle_photo_base64: PHOTOS.vehicle,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'ลงทะเบียนไม่สำเร็จ');
+
+      document.getElementById('regForm').style.display = 'none';
+      document.getElementById('resDriverCode').textContent = data.driver_code;
+      document.getElementById('resPin').textContent = document.getElementById('fPin').value.trim() || '1234';
+      document.getElementById('resServerUrl').textContent = location.origin;
+      document.getElementById('successBox').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (ex) {
+      err.textContent = '❌ ' + ex.message;
+      err.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = '✅ ส่งใบสมัครพนักงานขับรถ';
+    }
+  }
+</script>
+</body>
+</html>

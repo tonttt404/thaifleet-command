@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <restriction
+        android:key="server_url"
+        android:title="@string/mdm_server_url_title"
+        android:description="@string/mdm_server_url_desc"
+        android:restrictionType="string"
+        android:defaultValue="" />
+
+    <restriction
+        android:key="company_name"
+        android:title="@string/mdm_company_title"
+        android:description="@string/mdm_company_desc"
+        android:restrictionType="string"
+        android:defaultValue="ThaiFleet Logistics" />
+
+    <restriction
+        android:key="mdm_asset_tag"
+        android:title="@string/mdm_asset_tag_title"
+        android:description="@string/mdm_asset_tag_desc"
+        android:restrictionType="string"
+        android:defaultValue="" />
+
+    <restriction
+        android:key="tracking_interval_sec"
+        android:title="@string/mdm_interval_title"
+        android:description="@string/mdm_interval_desc"
+        android:restrictionType="integer"
+        android:defaultValue="5" />
+
+    <restriction
+        android:key="enforce_gps_on_shift"
+        android:title="@string/mdm_enforce_gps_title"
+        android:description="@string/mdm_enforce_gps_desc"
+        android:restrictionType="bool"
+        android:defaultValue="true" />
+
+</restrictions>
