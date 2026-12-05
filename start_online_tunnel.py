@@ -60,6 +60,18 @@ def main():
                 pub_url = m.group(1)
                 with open(PUBLIC_URL_FILE, "w", encoding="utf-8") as f:
                     f.write(pub_url)
+                # Auto-sync live_public_url.txt to GitHub -> Cloudflare Pages (roman-try.pages.dev)
+                try:
+                    dp_file = os.path.join(PROJECT_ROOT, "dist_pages", "live_public_url.txt")
+                    os.makedirs(os.path.dirname(dp_file), exist_ok=True)
+                    with open(dp_file, "w", encoding="utf-8") as f:
+                        f.write(pub_url)
+                    subprocess.run(["git", "add", "live_public_url.txt", "dist_pages/live_public_url.txt"], cwd=PROJECT_ROOT, capture_output=True)
+                    subprocess.run(["git", "commit", "-m", f"Auto-sync live tunnel URL {pub_url}"], cwd=PROJECT_ROOT, capture_output=True)
+                    subprocess.run(["git", "push", "origin", "main"], cwd=PROJECT_ROOT, capture_output=True, timeout=25)
+                    print("  ☁️ อัปเดตลิงก์ถาวร https://roman-try.pages.dev อัตโนมัติแล้ว!", flush=True)
+                except Exception as sync_err:
+                    print(f"  [WARN] Auto-sync GitHub: {sync_err}", flush=True)
                 print("\n" + "*" * 60, flush=True)
                 print(f"  ✅ ออนไลน์ 4G/5G พร้อมใช้งานแล้ว!", flush=True)
                 print(f"  🌐 แดชบอร์ด & URL ใส่ในแอป APK: {pub_url}", flush=True)
