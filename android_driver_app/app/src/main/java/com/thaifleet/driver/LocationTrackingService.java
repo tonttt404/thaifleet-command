@@ -68,7 +68,9 @@ public class LocationTrackingService extends Service implements LocationListener
     private static final String CHANNEL_ALERT = "thaifleet_urgent_alerts";
     private static final int NOTIF_ID_TRACKING = 7001;
     private static final int MAX_OFFLINE_QUEUE = 400;
-    private static final String SERVICE_APP_VERSION = "2.6.0";
+    private static final String SERVICE_APP_VERSION = "2.6.1";
+    public static final String PORTAL_URL_ENDPOINT = "https://roman-try.pages.dev/live_public_url.txt";
+    private static volatile long lastPortalSyncMs = 0L;
 
     public static volatile boolean isRunning = false;
     public static volatile double lastLat = 0.0;
@@ -658,6 +660,43 @@ public class LocationTrackingService extends Service implements LocationListener
         return new int[]{pct, charging};
     }
 
+    public static String refreshServerUrlFromPortal(Context ctx, boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastPortalSyncMs) < 45000L) {
+            return null;
+        }
+        lastPortalSyncMs = now;
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(PORTAL_URL_ENDPOINT + "?t=" + now).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            if (conn.getResponseCode() == 200) {
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+                String fresh = sb.toString().trim().replaceAll("/+$", "");
+                if (fresh.startsWith("https://") && fresh.length() > 15 && fresh.length() < 200 && !fresh.contains("<") && !fresh.contains(" ")) {
+                    SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    String current = prefs.getString("server_url", "").trim().replaceAll("/+$", "");
+                    if (!fresh.equals(current)) {
+                        prefs.edit().putString("server_url", fresh).apply();
+                    }
+                    return fresh;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return null;
+    }
+
     private synchronized void flushOfflineQueueOnly() {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         String serverUrl = prefs.getString("server_url", "").replaceAll("/+$", "");
@@ -669,9 +708,17 @@ public class LocationTrackingService extends Service implements LocationListener
             JSONObject body = new JSONObject();
             body.put("points", queue);
             String resp = postJson(serverUrl + "/api/driver/telemetry/batch", token, body.toString());
+            if (resp == null) {
+                String freshUrl = refreshServerUrlFromPortal(this, false);
+                if (freshUrl != null && !freshUrl.equals(serverUrl)) {
+                    serverUrl = freshUrl;
+                    resp = postJson(serverUrl + "/api/driver/telemetry/batch", token, body.toString());
+                }
+            }
             if (resp != null) {
                 prefs.edit().putString("offline_gps_queue", "[]").apply();
                 queuedCount = 0;
+                consecutiveUploadFailures = 0;
                 handleCommandsFromResponse(resp, serverUrl, token);
             }
         } catch (Exception ignored) {}
@@ -703,6 +750,14 @@ public class LocationTrackingService extends Service implements LocationListener
             JSONObject body = new JSONObject();
             body.put("points", queue);
             String resp = postJson(serverUrl + "/api/driver/telemetry/batch", token, body.toString());
+            if (resp == null && consecutiveUploadFailures >= 1) {
+                // Auto-discover latest live tunnel URL from permanent Cloudflare Pages portal
+                String freshUrl = refreshServerUrlFromPortal(this, false);
+                if (freshUrl != null && !freshUrl.equals(serverUrl)) {
+                    serverUrl = freshUrl;
+                    resp = postJson(serverUrl + "/api/driver/telemetry/batch", token, body.toString());
+                }
+            }
             if (resp != null) {
                 prefs.edit().putString("offline_gps_queue", "[]").apply();
                 queuedCount = 0;

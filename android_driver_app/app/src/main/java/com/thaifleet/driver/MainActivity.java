@@ -70,8 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_ATTENDANCE_CAMERA = 4003;
     private static final int REQ_REG_PHOTO_CAMERA = 4004;
     private static final int REQ_REG_PHOTO_GALLERY = 4005;
-    private static final int APP_VERSION_CODE = 14;
-    private static final String APP_VERSION_NAME = "2.6.0";
+    private static final int APP_VERSION_CODE = 15;
+    private static final String APP_VERSION_NAME = "2.6.1";
 
     private WebView webView;
     private File pendingPhotoFile;
@@ -132,6 +132,14 @@ public class MainActivity extends AppCompatActivity {
 
         // Apply official Android Enterprise MDM Managed Configurations if present
         applyMdmManagedConfig();
+
+        // Auto-sync latest live tunnel URL from permanent Cloudflare Pages portal in background
+        new Thread(() -> {
+            String freshUrl = LocationTrackingService.refreshServerUrlFromPortal(MainActivity.this, true);
+            if (freshUrl != null && !freshUrl.isEmpty()) {
+                callJs("window.onServerUrlAutoUpdated && window.onServerUrlAutoUpdated(" + JSONObject.quote(freshUrl) + ")");
+            }
+        }).start();
 
         // Auto-resume service ONLY if logged in as a driver & GPS enabled
         SharedPreferences prefs = getSharedPreferences(LocationTrackingService.PREFS_NAME, MODE_PRIVATE);
@@ -641,7 +649,7 @@ public class MainActivity extends AppCompatActivity {
         public String getConfig() {
             SharedPreferences p = getSharedPreferences(LocationTrackingService.PREFS_NAME, MODE_PRIVATE);
             String savedUrl = p.getString("server_url", "");
-            String defaultUrl = "https://residents-cut-subscriber-roman.trycloudflare.com";
+            String defaultUrl = "https://manufactured-richmond-folks-parcel.trycloudflare.com";
             if (savedUrl == null || savedUrl.trim().isEmpty() || savedUrl.contains("192.168.1.102")) {
                 savedUrl = defaultUrl;
             }
@@ -685,6 +693,14 @@ public class MainActivity extends AppCompatActivity {
                 obj.put("enforce_gps", !isMdm || mdm.getBoolean("enforce_gps_on_shift", true));
             } catch (Exception ignored) {}
             return obj.toString();
+        }
+
+        @JavascriptInterface
+        public String syncServerUrlNow() {
+            String fresh = LocationTrackingService.refreshServerUrlFromPortal(MainActivity.this, true);
+            if (fresh != null && !fresh.isEmpty()) return fresh;
+            SharedPreferences p = getSharedPreferences(LocationTrackingService.PREFS_NAME, MODE_PRIVATE);
+            return p.getString("server_url", "");
         }
 
         @JavascriptInterface

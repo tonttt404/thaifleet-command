@@ -3437,10 +3437,9 @@
       ? `✅ พร้อมติดตั้งแล้ว (เวอร์ชัน <b>v${esc(si.apk_version || '2.6.0')}</b> · ขนาด <b>${si.apk_size_mb} MB</b>) · รองรับอัปเดตออโต้ (OTA) + BLE Mesh + เสาสัญญาณ`
       : `⏳ ไฟล์ APK ยังไม่ได้คอมไพล์ (รัน build_apk.py เพื่อสร้างไฟล์)`;
 
-    // Render 2 QR codes for easy download from other phones (4G/5G + Office Wi-Fi)
-    const pubBase = (si.public_tunnel_url || '').replace(/\/+$/, '');
+    // Render 2 QR codes for easy download from other phones (Permanent 4G/5G Portal + Office Wi-Fi)
+    const pubDlUrl = PERMANENT_PORTAL_BASE + '/download';
     const lanBase = (si.lan_url || location.origin).replace(/\/+$/, '');
-    const pubDlUrl = pubBase ? (pubBase + '/download') : (lanBase + '/download');
     const lanDlUrl = lanBase + '/download';
     const qPub = document.getElementById('apkQrPublicBox');
     if (qPub) {
@@ -4067,41 +4066,38 @@
     window.open('/api/export/csv?token=' + encodeURIComponent(TOKEN), '_blank');
   }
 
+  const PERMANENT_PORTAL_BASE = 'https://roman-try.pages.dev';
+
   function copyLanUrl() {
-    const url = (STATE.server_info && STATE.server_info.public_tunnel_url) || (STATE.server_info && STATE.server_info.lan_url) || location.origin;
+    const url = PERMANENT_PORTAL_BASE;
     navigator.clipboard?.writeText(url);
-    showToast('📋 คัดลอก URL แล้ว: ' + url);
+    showToast('📋 คัดลอกลิงก์ถาวรแล้ว (ไม่ต้องเปลี่ยนเวลาเปิดคอมใหม่): ' + url);
   }
 
   function copyRegisterUrl() {
-    const base = (STATE.server_info && STATE.server_info.public_tunnel_url) || (STATE.server_info && STATE.server_info.lan_url) || location.origin;
-    const regUrl = base.replace(/\/+$/, '') + '/register';
+    const regUrl = PERMANENT_PORTAL_BASE + '/register';
     navigator.clipboard?.writeText(regUrl);
-    showToast('🔗 คัดลอกลิงก์สมัครงานแล้ว (ส่งให้คนขับใน LINE ได้เลย): ' + regUrl);
+    showToast('🔗 คัดลอกลิงก์สมัครงานถาวรแล้ว (ใช้ได้ตลอดไป): ' + regUrl);
   }
 
   function copyIosDriverUrl() {
-    const base = (STATE.server_info && STATE.server_info.public_tunnel_url) || (STATE.server_info && STATE.server_info.lan_url) || location.origin;
-    const url = base.replace(/\/+$/, '') + '/driver';
+    const url = PERMANENT_PORTAL_BASE + '/driver';
     navigator.clipboard?.writeText(url);
-    showToast('🍏 คัดลอกลิงก์เว็บแอปคนขับ iPhone (/driver) แล้ว: ' + url);
+    showToast('🍏 คัดลอกลิงก์เว็บแอปคนขับ iPhone ถาวรแล้ว: ' + url);
   }
 
   function copyApkShareLineMsg() {
     const si = STATE.server_info || {};
-    const base = (si.public_tunnel_url || si.lan_url || location.origin).replace(/\/+$/, '');
-    const ver = si.apk_version || '2.6.0';
-    const msg = `🚛 ดาวน์โหลดแอปพนักงานขับรถ ThaiFleet Driver (v${ver})\n👇 กดลิงก์นี้ได้เลย (รองรับทั้ง Android และ iPhone):\n${base}/download\n\n(ถ้าเปิดใน LINE แล้วโหลดไม่เริ่ม ให้กด ⋮ มุมขวาบน → เปิดใน Chrome ครับ)`;
+    const ver = si.apk_version || '2.6.1';
+    const msg = `🚛 ดาวน์โหลดแอปพนักงานขับรถ ThaiFleet Driver (v${ver})\n👇 กดลิงก์ถาวรนี้ได้เลย (รองรับทั้ง Android และ iPhone):\n${PERMANENT_PORTAL_BASE}/download\n\n(ถ้าเปิดใน LINE แล้วโหลดไม่เริ่ม ให้กด ⋮ มุมขวาบน → เปิดใน Chrome ครับ)`;
     navigator.clipboard?.writeText(msg);
-    showToast('💬 คัดลอกข้อความพร้อมลิงก์โหลดแล้ว นำไปวางส่งใน LINE ให้คนขับได้เลย!');
+    showToast('💬 คัดลอกข้อความพร้อมลิงก์ถาวรแล้ว นำไปวางส่งใน LINE ให้คนขับได้เลย!');
   }
 
   function copyDirectApkUrl() {
-    const si = STATE.server_info || {};
-    const base = (si.public_tunnel_url || si.lan_url || location.origin).replace(/\/+$/, '');
-    const url = base + '/api/apk/download';
+    const url = PERMANENT_PORTAL_BASE + '/download';
     navigator.clipboard?.writeText(url);
-    showToast('📋 คัดลอกลิงก์ดาวน์โหลดไฟล์ .APK ตรงแล้ว: ' + url);
+    showToast('📋 คัดลอกลิงก์ดาวน์โหลดถาวรแล้ว: ' + url);
   }
 
   async function bootDashboard() {

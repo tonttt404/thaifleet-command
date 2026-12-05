@@ -49,13 +49,13 @@ from db import (
 
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APK_LATEST_VERSION_CODE = 14
-APK_LATEST_VERSION_NAME = "2.6.0"
+APK_LATEST_VERSION_CODE = 15
+APK_LATEST_VERSION_NAME = "2.6.1"
 APK_DOWNLOAD_NAME = f"ThaiFleet-v{APK_LATEST_VERSION_NAME}-android.apk"
 APK_PATH = os.path.join(PROJECT_ROOT, "dist", APK_DOWNLOAD_NAME)
 PUBLIC_URL_FILE = os.path.join(PROJECT_ROOT, "live_public_url.txt")
 OWNER_KEY_FILE = os.path.join(PROJECT_ROOT, "🔑_กุญแจแอดมินส่วนตัว_ห้ามแชร์.txt")
-APK_RELEASE_NOTES = "อัปเดตใหญ่ (v2.6.0): แก้ BLE Mesh ทำงานได้จริง 100% บน Android 12-16 แม้จอดับ (ใช้ Service UUID Filter + ลบ neverForLocation + ส่ง Beacon ทันทีที่เน็ตหลุด) และเพิ่มระบบอ่านเสาสัญญาณโทรศัพท์ (MCC/MNC/LAC/CID)"
+APK_RELEASE_NOTES = "อัปเดต (v2.6.1): เชื่อมต่อเซิร์ฟเวอร์อัตโนมัติผ่านลิงก์ถาวร roman-try.pages.dev ไม่ต้องคอยก๊อปลิงก์ใหม่เวลาปิด-เปิดคอม"
 
 app = FastAPI(title="ThaiFleet Logistics & OCR Command Center", version="1.0.0")
 app.add_middleware(
