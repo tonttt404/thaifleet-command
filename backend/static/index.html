@@ -530,6 +530,10 @@
         <div class="nav-left"><span>🚨</span><span class="nav-label">แจ้งเตือน &amp; โซน</span></div>
         <span class="badge badge-rose" id="navAlerts">0</span>
       </div>
+      <div class="nav-item" data-view="cellfinder" onclick="switchView('cellfinder')">
+        <div class="nav-left"><span>📡</span><span class="nav-label">ค้นหาเสาสัญญาณ / ซิม</span></div>
+        <span class="badge" style="background:rgba(56,189,248,0.2);color:#38bdf8;" id="navCellCount">SIM</span>
+      </div>
       <div class="nav-item" data-view="apk" onclick="switchView('apk')">
         <div class="nav-left"><span>📱</span><span class="nav-label">แอป APK &amp; ตั้งค่า</span></div>
       </div>
@@ -1143,6 +1147,123 @@
         </div>
       </section>
 
+      <!-- VIEW 5.5: DEDICATED SIM / CELL TOWER MAP FINDER -->
+      <section id="view-cellfinder" class="view">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0;font-size:20px;">📡 ค้นหาพิกัดเสาสัญญาณ / ข้อมูลซิม (Cell Tower Finder)</h2>
+            <div style="font-size:12.5px;color:var(--text-2);margin-top:2px;">กรอกเลข MCC · MNC · LAC/TAC · Cell ID (หรือ eNB + Sector) เพื่อหาตำแหน่งเสาสัญญาณจริงและคำนวณจุดตัดหลายเสาบนแผนที่</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" onclick="loadCellAtlasList()">📚 โหลดเสาที่บันทึกไว้ในระบบ</button>
+            <button class="btn btn-rose btn-sm" onclick="clearCellFinderMap()">🧹 ล้างหมุดทั้งหมด</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:minmax(340px,430px) 1fr;gap:14px;align-items:start;">
+          <!-- Left: Input Form & Results List -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="card" style="padding:16px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:10px;color:#38bdf8;">🔢 กรอกเลขเสาสัญญาณซิม (ทีละเสา)</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+                <span style="font-size:11px;color:var(--text-2);align-self:center;margin-right:2px;">เลือกค่ายไว:</span>
+                <button class="btn btn-sm" style="background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.45);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,3,'AIS')">AIS (03)</button>
+                <button class="btn btn-sm" style="background:rgba(16,185,129,0.14);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,1,'AIS')">AIS (01)</button>
+                <button class="btn btn-sm" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.45);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,4,'TRUE-H')">TRUE-H (04)</button>
+                <button class="btn btn-sm" style="background:rgba(239,68,68,0.14);color:#fecaca;border:1px solid rgba(239,68,68,0.35);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,0,'TRUE')">TRUE (00)</button>
+                <button class="btn btn-sm" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,5,'dtac')">dtac (05)</button>
+                <button class="btn btn-sm" style="background:rgba(56,189,248,0.14);color:#bae6fd;border:1px solid rgba(56,189,248,0.35);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,18,'dtac')">dtac (18)</button>
+                <button class="btn btn-sm" style="background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.45);padding:3px 8px;font-size:11px;" onclick="setCellPreset(520,15,'NT/TOT')">NT (15)</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                <div class="field" style="margin-bottom:8px;">
+                  <label>เครือข่าย (Radio)</label>
+                  <select id="cfRadio">
+                    <option value="4G">4G (LTE)</option>
+                    <option value="5G">5G (NR)</option>
+                    <option value="3G">3G (UMTS)</option>
+                    <option value="2G">2G (GSM)</option>
+                  </select>
+                </div>
+                <div class="field" style="margin-bottom:8px;">
+                  <label>MCC (ประเทศ)</label>
+                  <input id="cfMcc" class="input mono" type="number" value="520" placeholder="520" />
+                </div>
+                <div class="field" style="margin-bottom:8px;">
+                  <label>MNC (ค่าย)</label>
+                  <input id="cfMnc" class="input mono" type="number" value="4" placeholder="03 / 04 / 05" />
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="field" style="margin-bottom:8px;">
+                  <label>LAC / TAC (รหัสพื้นที่) *</label>
+                  <input id="cfLac" class="input mono" type="number" placeholder="เช่น 41512" />
+                </div>
+                <div class="field" style="margin-bottom:8px;">
+                  <label>Cell ID / CID / NCI *</label>
+                  <input id="cfCid" class="input mono" type="number" placeholder="เช่น 3831040" />
+                </div>
+              </div>
+
+              <div style="padding:8px 10px;border-radius:10px;background:rgba(6,11,22,0.55);border:1px dashed rgba(148,163,184,0.28);margin-bottom:10px;">
+                <div style="font-size:11px;color:var(--text-2);margin-bottom:6px;">💡 มีเลข <b>eNB ID + Sector</b> แทน Cell ID? กรอกด้านล่างจะคำนวณ CID ให้อัตโนมัติ:</div>
+                <div style="display:grid;grid-template-columns:1fr 90px 1fr;gap:8px;">
+                  <input id="cfEnb" class="input mono" type="number" placeholder="eNB ID" oninput="autoCalcCidFromEnb()" style="padding:6px 8px;font-size:12px;" />
+                  <input id="cfSector" class="input mono" type="number" placeholder="Sec (0-255)" oninput="autoCalcCidFromEnb()" style="padding:6px 8px;font-size:12px;" />
+                  <input id="cfDbm" class="input mono" type="number" placeholder="dBm เช่น -85" style="padding:6px 8px;font-size:12px;" />
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:10px;">
+                <label>ชื่อซิม / หมายเหตุ (ไม่บังคับ)</label>
+                <input id="cfLabel" class="input" placeholder="เช่น SIM1 TRUE-H, เสาข้างเคียง #2" />
+              </div>
+
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" style="flex:1;" onclick="lookupAndPlotSingleCell()">🔍 ค้นหาและปักหมุดบนแผนที่</button>
+              </div>
+              <div id="cfQuickDrivers" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2);"></div>
+            </div>
+
+            <!-- Bulk Multi-Tower Paste Card -->
+            <div class="card" style="padding:14px;">
+              <div style="font-size:13.5px;font-weight:700;margin-bottom:6px;color:#fbbf24;">📋 กรอกหลายเสาพร้อมกัน (หาจุดตัดพิกัดซิม)</div>
+              <div style="font-size:11.5px;color:var(--text-2);margin-bottom:8px;">วางได้หลายบรรทัด รูปแบบ: <code class="mono" style="color:#38bdf8;">4G 520 04 41512 3831040 -82</code> หรือ <code class="mono" style="color:#38bdf8;">#mcc 4g 3 41512 3831040</code></div>
+              <textarea id="cfBulkInput" rows="3" class="input mono" style="font-size:12px;width:100%;" placeholder="4G 520 04 41512 3831040 -82&#10;4G 520 03 41512 3831041 -95"></textarea>
+              <button class="btn btn-amber btn-sm" style="width:100%;margin-top:8px;" onclick="lookupBulkCells()">📡 ปักหมุดทุกเสา + คำนวณจุดตัดพิกัดซิม</button>
+            </div>
+
+            <!-- Triangulation & Pinned Towers List -->
+            <div class="card" style="padding:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong style="font-size:13.5px;">📍 ผลลัพธ์เสาที่ปักหมุด (<span id="cfPinnedCount">0</span>)</strong>
+                <span id="cfAtlasBadge" class="badge">Atlas: 0</span>
+              </div>
+              <div id="cfTriangulationBox" style="display:none;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);margin-bottom:10px;font-size:12px;line-height:1.6;"></div>
+              <div id="cfResultsList" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;">
+                <div style="font-size:12px;color:var(--text-2);text-align:center;padding:16px;">กรอกเลข MCC/MNC/LAC/CID ด้านบน แล้วกดค้นหาเพื่อแสดงตำแหน่งเสาสัญญาณบนแผนที่ครับ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Map -->
+          <div class="card" style="padding:10px;position:sticky;top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <div style="font-size:13px;font-weight:700;">🗺️ แผนที่พิกัดเสาสัญญาณซิม (Interactive Map)</div>
+              <div style="display:flex;gap:6px;">
+                <button class="map-layer-btn active" onclick="setCellFinderLayer('dark', this)">โหมดมืด</button>
+                <button class="map-layer-btn" onclick="setCellFinderLayer('osm', this)">ถนนไทย OSM</button>
+                <button class="map-layer-btn" onclick="setCellFinderLayer('sat', this)">ดาวเทียม</button>
+                <button class="map-layer-btn" onclick="fitCellFinderBounds()">🎯 ซูมดูทั้งหมด</button>
+              </div>
+            </div>
+            <div id="cellFinderMap" style="width:100%;height:700px;border-radius:12px;overflow:hidden;background:#070d19;"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW 6: APK & SETTINGS -->
       <section id="view-apk" class="view">
         <!-- OWNER-ONLY PRIVATE PASSKEY & QR CARD -->
@@ -1376,8 +1497,9 @@
       <div class="field">
         <label>ประเภทคำสั่ง</label>
         <select id="cmdType">
+          <option value="FORCE_GPS_ON">🛰️ บังคับเปิด GPS ทันที (Force GPS ON + แจ้งเตือนดัง)</option>
+          <option value="PING_NOW">📍 บังคับอัปเดตพิกัด GPS ทันที (Force Locate)</option>
           <option value="MESSAGE">💬 ส่งข้อความแจ้งเตือนด่วน (เด้งแจ้งเตือนพร้อมเสียง)</option>
-          <option value="PING_NOW">🛰️ บังคับอัปเดตพิกัด GPS ทันที (Force Locate)</option>
           <option value="CHECKIN_REQUIRED">📸 สั่งเช็คอิน / สแกนบิล OCR ด่วน</option>
           <option value="SOUND_ALARM">🔔 ส่งเสียงเตือนปลุก/เตือนขับเร็ว</option>
         </select>
@@ -1800,6 +1922,7 @@
           <button onclick="openDriverDossier('${d.id}')" style="flex:1;padding:5px 8px;border:none;border-radius:7px;background:#0284c7;color:#fff;font-family:Prompt,sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;">🧑‍✈️ แฟ้มประวัติ &amp; รูป</button>
           ${(d.cell_lat && d.cell_lng) ? `<button onclick="toggleDriverCellTower('${d.id}')" style="padding:5px 8px;border:none;border-radius:7px;background:${isDriverCellVisible(d.id)?'#dc2626':'#ea580c'};color:#fff;font-family:Prompt,sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;">${isDriverCellVisible(d.id)?'🗼 ปิดเสา':'🗼 ดูเสา'}</button>` : ''}
           <button onclick="openStreetView('${d.id}')" style="padding:5px 8px;border:none;border-radius:7px;background:#f59e0b;color:#fff;font-family:Prompt,sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;">👁️ Street View</button>
+          <button onclick="quickForceGps('${d.id}','${esc(d.full_name)}')" style="padding:5px 8px;border:none;border-radius:7px;background:#dc2626;color:#fff;font-family:Prompt,sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;">🛰️ บังคับเปิด GPS</button>
           <button onclick="openCmdModal('${d.id}','${esc(d.full_name)}')" style="padding:5px 8px;border:none;border-radius:7px;background:#0f172a;color:#fff;font-family:Prompt,sans-serif;font-size:11.5px;cursor:pointer;">📡 สั่งงาน</button>
         </div>
       </div>`;
@@ -2160,6 +2283,7 @@
         </div>
         ${d.in_zones && d.in_zones.length ? `<div style="font-size:11px;color:#34d399;margin-bottom:8px;">📍 อยู่ในโซน: ${esc(d.in_zones.join(', '))}</div>` : ''}
         <div class="dc-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-rose btn-sm" onclick="quickForceGps('${d.id}','${esc(d.full_name)}')">🛰️ บังคับเปิด GPS</button>
           <button class="btn btn-primary btn-sm" onclick="openCmdModal('${d.id}','${esc(d.full_name)}')">📡 สั่งงาน</button>
           <button class="btn btn-ghost btn-sm" onclick="openDriverDossier('${d.id}')">🧑‍✈️ แฟ้มประวัติ</button>
           ${(d.cell_lat && d.cell_lng) ? `<button class="btn btn-sm" style="background:${isDriverCellVisible(d.id)?'#dc2626':'rgba(234,88,12,0.22)'};border:1px solid ${isDriverCellVisible(d.id)?'#f87171':'rgba(249,115,22,0.55)'};color:${isDriverCellVisible(d.id)?'#fff':'#fdba74'};" onclick="toggleDriverCellTower('${d.id}')">${isDriverCellVisible(d.id)?'🗼 ปิดเสา':'🗼 ดูเสา'}</button>` : ''}
@@ -3687,6 +3811,7 @@
     const navEl = document.querySelector(`.nav-item[data-view="${name}"]`);
     if (navEl) navEl.classList.add('active');
     if (name === 'map' && map) setTimeout(() => map.invalidateSize(), 120);
+    if (name === 'cellfinder') { initCellFinderMap(); renderCellQuickDriverChips(); setTimeout(() => cellFinderMap && cellFinderMap.invalidateSize(), 140); }
     if (name === 'dossier') { populateDossierDriverDropdown(); setTimeout(() => loadDriverDossier(), 80); }
     if (name === 'finance') loadMileageReport();
     if (name === 'apk') { loadAuditLogs(); loadSystemHealth(); loadAdmins(); loadOwnerSecurityKey(); }
@@ -3886,6 +4011,369 @@
       showToast(val ? '⛔ ระงับสิทธิ์คนขับเรียบร้อย' : '✅ ปลดระงับสิทธิ์คนขับเรียบร้อย');
       await refreshOverview();
     } catch (e) { showToast(e.message, true); }
+  }
+
+  async function quickForceGps(driverId, driverName) {
+    try {
+      await api(`/api/drivers/${driverId}/command`, {
+        method: 'POST',
+        body: JSON.stringify({
+          command_type: 'FORCE_GPS_ON',
+          title: '🛰️ คำสั่งด่วน: บังคับเปิด GPS ทันที',
+          message: 'ศูนย์ควบคุมสั่งเปิดตำแหน่ง GPS บนเครื่องของคุณทันที (หากปลดล็อก USB/MDM ไว้ระบบจะเปิดอัตโนมัติ)',
+          urgent: true,
+        }),
+      });
+      showToast(`🛰️ ส่งคำสั่งบังคับเปิด GPS ไปยัง ${driverName} แล้ว! (มือถือจะดำเนินการภายใน ~10-15 วินาที)`);
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  // ==================== DEDICATED SIM / CELL TOWER MAP FINDER ====================
+  let cellFinderMap = null;
+  let cellFinderTile = null;
+  let cellFinderMarkers = [];
+  let cellFinderPinned = [];
+  let cellFinderTriData = null;
+
+  function initCellFinderMap() {
+    if (cellFinderMap) return;
+    cellFinderMap = L.map('cellFinderMap', { zoomControl: true }).setView([16.25, 102.78], 10);
+    cellFinderTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+  }
+
+  function setCellFinderLayer(type, btn) {
+    initCellFinderMap();
+    if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.map-layer-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    if (cellFinderTile) cellFinderMap.removeLayer(cellFinderTile);
+    if (type === 'osm') {
+      cellFinderTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+    } else if (type === 'sat') {
+      cellFinderTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(cellFinderMap);
+    } else {
+      cellFinderTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+    }
+  }
+
+  function setCellPreset(mcc, mnc, opName) {
+    document.getElementById('cfMcc').value = mcc;
+    document.getElementById('cfMnc').value = mnc;
+    const lbl = document.getElementById('cfLabel');
+    if (lbl && !lbl.value.trim()) lbl.value = 'SIM ' + opName;
+  }
+
+  function autoCalcCidFromEnb() {
+    const enb = parseInt(document.getElementById('cfEnb').value || '0', 10);
+    const sec = parseInt(document.getElementById('cfSector').value || '0', 10);
+    if (enb > 0) {
+      document.getElementById('cfCid').value = (enb * 256) + Math.max(0, Math.min(255, sec || 0));
+    }
+  }
+
+  function getOperatorColor(op) {
+    const s = String(op || '').toUpperCase();
+    if (s.includes('AIS')) return '#10b981';
+    if (s.includes('TRUE')) return '#ef4444';
+    if (s.includes('DTAC')) return '#38bdf8';
+    if (s.includes('NT') || s.includes('TOT') || s.includes('CAT')) return '#f59e0b';
+    return '#f97316';
+  }
+
+  function renderCellQuickDriverChips() {
+    const box = document.getElementById('cfQuickDrivers');
+    if (!box) return;
+    const withCell = (STATE.drivers || []).filter(d => d.cell_cid && d.cell_lac);
+    if (!withCell.length) {
+      box.innerHTML = '<span>💡 ยังไม่มีรถส่งเลขเสาเข้ามา (สามารถกรอกเลข MCC/MNC/LAC/CID เองได้ทันที)</span>';
+      return;
+    }
+    box.innerHTML = `<div style="margin-bottom:5px;">🚚 <b>ดึงเลขเสาซิมจริงจากรถในระบบ (1 คลิก):</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+      withCell.map(d => `<button class="btn btn-ghost btn-sm" style="font-size:11px;padding:4px 8px;" onclick="fillCellFromDriver('${d.id}')">📡 ${esc(d.driver_code)} (${esc(d.cell_operator || d.cell_radio || '4G')} · CID ${d.cell_cid})</button>`).join('') +
+      `</div>`;
+  }
+
+  function fillCellFromDriver(driverId) {
+    const d = (STATE.drivers || []).find(x => x.id === driverId);
+    if (!d) return;
+    document.getElementById('cfRadio').value = (d.cell_radio || '4G').toUpperCase().includes('5G') ? '5G' : (d.cell_radio || '4G').toUpperCase().includes('3G') ? '3G' : (d.cell_radio || '4G').toUpperCase().includes('2G') ? '2G' : '4G';
+    document.getElementById('cfMcc').value = d.cell_mcc || 520;
+    document.getElementById('cfMnc').value = d.cell_mnc || 0;
+    document.getElementById('cfLac').value = d.cell_lac || '';
+    document.getElementById('cfCid').value = d.cell_cid || '';
+    document.getElementById('cfDbm').value = d.cell_dbm || '';
+    document.getElementById('cfLabel').value = `${d.driver_code} ${d.full_name} (${d.cell_operator || 'SIM'})`;
+    lookupAndPlotSingleCell();
+  }
+
+  async function lookupAndPlotSingleCell() {
+    initCellFinderMap();
+    const radio = document.getElementById('cfRadio').value;
+    const mcc = parseInt(document.getElementById('cfMcc').value || '520', 10);
+    const mnc = parseInt(document.getElementById('cfMnc').value || '0', 10);
+    const lac = parseInt(document.getElementById('cfLac').value || '0', 10);
+    const cid = parseInt(document.getElementById('cfCid').value || '0', 10);
+    const enb = parseInt(document.getElementById('cfEnb').value || '0', 10);
+    const sector = parseInt(document.getElementById('cfSector').value || '0', 10);
+    const dbm = parseInt(document.getElementById('cfDbm').value || '0', 10);
+    const label = document.getElementById('cfLabel').value.trim();
+
+    if (!lac || (!cid && !enb)) {
+      showToast('กรุณากรอกเลข LAC/TAC และ Cell ID (หรือ eNB) ก่อนครับ', true);
+      return;
+    }
+    try {
+      const res = await api('/api/cell-tower/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ radio, mcc, mnc, lac, cid, enb, sector, dbm, label }),
+      });
+      if (res.fleet_atlas_count !== undefined) {
+        const ab = document.getElementById('cfAtlasBadge');
+        if (ab) ab.textContent = 'Atlas: ' + res.fleet_atlas_count + ' เสา';
+      }
+      if (res.lat == null || res.lng == null) {
+        showToast(`⚠️ ไม่พบพิกัดของเสา MCC:${mcc} MNC:${mnc} LAC:${lac} CID:${res.cid} ในฐานข้อมูลเสาสาธารณะ`, true);
+        return;
+      }
+      const key = `${res.mcc}:${res.mnc}:${res.lac}:${res.cid}`;
+      cellFinderPinned = cellFinderPinned.filter(t => `${t.mcc}:${t.mnc}:${t.lac}:${t.cid}` !== key);
+      cellFinderPinned.unshift(res);
+      recomputeClientTriangulation();
+      renderCellFinderEverything();
+      cellFinderMap.flyTo([res.lat, res.lng], 15, { duration: 0.7 });
+      showToast(`📡 พบเสา ${res.operator || 'Cell'} (${res.lat.toFixed(5)}, ${res.lng.toFixed(5)}) ปักหมุดแล้ว!`);
+    } catch (e) {
+      showToast('❌ ค้นหาเสาไม่สำเร็จ: ' + e.message, true);
+    }
+  }
+
+  async function lookupBulkCells() {
+    initCellFinderMap();
+    const raw = (document.getElementById('cfBulkInput').value || '').trim();
+    if (!raw) { showToast('กรุณาวางเลขเสาสัญญาณอย่างน้อย 1 บรรทัดก่อนครับ', true); return; }
+    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const towers = [];
+    for (let i = 0; i < lines.length; i++) {
+      let parts = lines[i].replace(/[,;/|]+/g, ' ').split(/\s+/).filter(Boolean);
+      if (parts[0] && parts[0].toLowerCase() === '#mcc') parts = parts.slice(1);
+      let radio = '4G', mcc = 520, mnc = 0, lac = 0, cid = 0, dbm = 0;
+      if (parts.length === 4 && isNaN(Number(parts[0]))) {
+        radio = parts[0].toUpperCase(); mnc = Number(parts[1]); lac = Number(parts[2]); cid = Number(parts[3]);
+      } else if (parts.length === 4) {
+        mcc = Number(parts[0]); mnc = Number(parts[1]); lac = Number(parts[2]); cid = Number(parts[3]);
+      } else if (parts.length >= 5) {
+        if (/^(2G|3G|4G|5G|LTE|NR|GSM|UMTS)$/i.test(parts[0])) {
+          radio = parts[0].toUpperCase(); mcc = Number(parts[1]); mnc = Number(parts[2]); lac = Number(parts[3]); cid = Number(parts[4]);
+          if (parts[5] && /^-?\d+$/.test(parts[5])) dbm = Number(parts[5]);
+        } else {
+          mcc = Number(parts[0]); mnc = Number(parts[1]); lac = Number(parts[2]); cid = Number(parts[3]);
+          if (parts[4] && /^-?\d+$/.test(parts[4])) dbm = Number(parts[4]);
+        }
+      }
+      if (lac > 0 && cid > 0) {
+        towers.push({ radio, mcc: mcc || 520, mnc, lac, cid, dbm, label: `เสา #${i + 1}` });
+      }
+    }
+    if (!towers.length) {
+      showToast('รูปแบบเลขไม่ถูกต้อง ตัวอย่าง: 4G 520 04 41512 3831040 -85', true);
+      return;
+    }
+    try {
+      const data = await api('/api/cell-tower/lookup-batch', {
+        method: 'POST',
+        body: JSON.stringify({ towers }),
+      });
+      if (data.fleet_atlas_count !== undefined) {
+        document.getElementById('cfAtlasBadge').textContent = 'Atlas: ' + data.fleet_atlas_count + ' เสา';
+      }
+      const found = (data.results || []).filter(r => r.lat != null && r.lng != null);
+      if (!found.length) {
+        showToast('⚠️ ไม่พบพิกัดเสาสัญญาณที่ระบุในฐานข้อมูลสาธารณะ', true);
+        return;
+      }
+      cellFinderPinned = found;
+      cellFinderTriData = data.triangulated || null;
+      renderCellFinderEverything();
+      fitCellFinderBounds();
+      showToast(`📡 ปักหมุดสำเร็จ ${found.length}/${towers.length} เสา` + (cellFinderTriData ? ' + คำนวณจุดตัดซิมแล้ว!' : ''));
+    } catch (e) {
+      showToast('❌ ค้นหาหลายเสาไม่สำเร็จ: ' + e.message, true);
+    }
+  }
+
+  async function loadCellAtlasList() {
+    initCellFinderMap();
+    try {
+      const data = await api('/api/cell-tower/atlas?limit=50');
+      const list = (data.towers || []).filter(t => t.lat != null && t.lng != null).map(t => ({
+        radio: t.radio || '4G',
+        mcc: t.mcc,
+        mnc: t.mnc,
+        lac: t.lac,
+        cid: t.cid,
+        operator: t.operator_name || '',
+        lat: t.lat,
+        lng: t.lng,
+        range_m: t.range_m || 800,
+        source: t.source || 'atlas',
+        label: `Atlas (${t.operator_name || t.radio})`,
+        enb: t.cid > 65535 ? (t.cid >> 8) : 0,
+        sector_cid: t.cid > 65535 ? (t.cid & 255) : 0,
+      }));
+      document.getElementById('cfAtlasBadge').textContent = 'Atlas: ' + list.length + ' เสา';
+      if (!list.length) { showToast('ยังไม่มีเสาสัญญาณบันทึกไว้ในระบบครับ', true); return; }
+      cellFinderPinned = list;
+      cellFinderTriData = null;
+      renderCellFinderEverything();
+      fitCellFinderBounds();
+      showToast(`📚 โหลดเสาสัญญาณในระบบทั้งหมด ${list.length} เสาขึ้นแผนที่แล้ว`);
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  function recomputeClientTriangulation() {
+    if (cellFinderPinned.length < 2) { cellFinderTriData = null; return; }
+    let sumW = 0, sumLat = 0, sumLng = 0;
+    for (const t of cellFinderPinned) {
+      const dbm = Number(t.dbm || 0);
+      const w = (dbm <= -40 && dbm >= -140) ? Math.pow(10, (dbm + 120) / 20) : (1000 / Math.max(150, Number(t.range_m || 900)));
+      sumW += w;
+      sumLat += t.lat * w;
+      sumLng += t.lng * w;
+    }
+    cellFinderTriData = {
+      lat: Number((sumLat / sumW).toFixed(6)),
+      lng: Number((sumLng / sumW).toFixed(6)),
+      tower_count: cellFinderPinned.length,
+      radius_m: 450,
+    };
+  }
+
+  function clearCellFinderMap() {
+    cellFinderPinned = [];
+    cellFinderTriData = null;
+    renderCellFinderEverything();
+  }
+
+  function removeCellFinderItem(idx) {
+    cellFinderPinned.splice(idx, 1);
+    recomputeClientTriangulation();
+    renderCellFinderEverything();
+  }
+
+  function fitCellFinderBounds() {
+    if (!cellFinderMap || !cellFinderPinned.length) return;
+    const pts = cellFinderPinned.map(t => [t.lat, t.lng]);
+    if (cellFinderTriData) pts.push([cellFinderTriData.lat, cellFinderTriData.lng]);
+    if (pts.length === 1) {
+      cellFinderMap.setView(pts[0], 15);
+    } else {
+      cellFinderMap.fitBounds(pts, { padding: [50, 50], maxZoom: 16 });
+    }
+  }
+
+  function renderCellFinderEverything() {
+    initCellFinderMap();
+    cellFinderMarkers.forEach(l => cellFinderMap.removeLayer(l));
+    cellFinderMarkers = [];
+
+    document.getElementById('cfPinnedCount').textContent = cellFinderPinned.length;
+    const triBox = document.getElementById('cfTriangulationBox');
+    if (cellFinderTriData) {
+      const areaTxt = cellFinderTriData.area ? [cellFinderTriData.area.subdistrict, cellFinderTriData.area.district, cellFinderTriData.area.province].filter(Boolean).join(' · ') : '';
+      triBox.style.display = 'block';
+      triBox.innerHTML = `
+        <div style="font-weight:700;color:#34d399;">🎯 จุดตัดประเมินตำแหน่งซิม (คำนวณจาก ${cellFinderTriData.tower_count} เสา)</div>
+        <div class="mono" style="color:#fff;">${cellFinderTriData.lat.toFixed(6)}, ${cellFinderTriData.lng.toFixed(6)}</div>
+        ${areaTxt ? `<div style="color:#cbd5e1;">📍 ${esc(areaTxt)}</div>` : ''}
+        <a href="https://www.google.com/maps/search/?api=1&query=${cellFinderTriData.lat},${cellFinderTriData.lng}" target="_blank" rel="noopener" style="display:inline-block;margin-top:5px;padding:3px 9px;border-radius:6px;background:#10b981;color:#fff;text-decoration:none;font-weight:600;font-size:11.5px;">📍 เปิดจุดตัดใน Google Maps</a>
+      `;
+      const triIcon = L.divIcon({
+        className: '',
+        html: `<div style="width:28px;height:28px;border-radius:50%;background:#10b981;border:3px solid #fff;box-shadow:0 0 0 6px rgba(16,185,129,0.35);display:grid;place-items:center;font-size:14px;">🎯</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+      const tm = L.marker([cellFinderTriData.lat, cellFinderTriData.lng], { icon: triIcon }).addTo(cellFinderMap)
+        .bindPopup(`<div style="font-family:Prompt,sans-serif;font-size:12.5px;"><strong>🎯 จุดตัดประเมินตำแหน่งซิม</strong><br/>คำนวณถ่วงน้ำหนักจาก ${cellFinderTriData.tower_count} เสาสัญญาณ<br/><span style="font-family:monospace;">${cellFinderTriData.lat.toFixed(6)}, ${cellFinderTriData.lng.toFixed(6)}</span><br/><a href="https://www.google.com/maps/search/?api=1&query=${cellFinderTriData.lat},${cellFinderTriData.lng}" target="_blank" rel="noopener">📍 เปิดใน Google Maps</a></div>`);
+      cellFinderMarkers.push(tm);
+    } else {
+      triBox.style.display = 'none';
+    }
+
+    const listEl = document.getElementById('cfResultsList');
+    if (!cellFinderPinned.length) {
+      listEl.innerHTML = '<div style="font-size:12px;color:var(--text-2);text-align:center;padding:16px;">กรอกเลข MCC/MNC/LAC/CID ด้านบน แล้วกดค้นหาเพื่อแสดงตำแหน่งเสาสัญญาณบนแผนที่ครับ</div>';
+      return;
+    }
+
+    listEl.innerHTML = cellFinderPinned.map((t, idx) => {
+      const col = getOperatorColor(t.operator);
+      const areaStr = t.area ? [t.area.subdistrict, t.area.district, t.area.province].filter(Boolean).join(', ') : '';
+      const radM = Math.max(180, Math.min(Number(t.range_m || 900), 6000));
+
+      const circle = L.circle([t.lat, t.lng], {
+        radius: radM,
+        color: col,
+        weight: 1.8,
+        dashArray: '6 5',
+        fillColor: col,
+        fillOpacity: 0.13,
+      }).addTo(cellFinderMap);
+      cellFinderMarkers.push(circle);
+
+      if (cellFinderTriData) {
+        const ray = L.polyline([[t.lat, t.lng], [cellFinderTriData.lat, cellFinderTriData.lng]], {
+          color: '#34d399',
+          weight: 1.5,
+          dashArray: '4 6',
+          opacity: 0.75,
+        }).addTo(cellFinderMap);
+        cellFinderMarkers.push(ray);
+      }
+
+      const pinIcon = L.divIcon({
+        className: '',
+        html: `<div style="position:relative;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:20px;height:20px;background:${col};border:2.5px solid #fff;transform:rotate(45deg);box-shadow:0 2px 10px rgba(0,0,0,0.6);"></div>
+          <div style="margin-top:4px;padding:2px 6px;border-radius:6px;background:rgba(15,23,42,0.92);border:1px solid ${col};color:#fff;font-size:10.5px;font-weight:700;white-space:nowrap;">${esc(t.operator || t.radio)} #${idx + 1}</div>
+        </div>`,
+        iconSize: [110, 44],
+        iconAnchor: [55, 10],
+      });
+      const m = L.marker([t.lat, t.lng], { icon: pinIcon }).addTo(cellFinderMap).bindPopup(`
+        <div style="font-family:Prompt,sans-serif;font-size:12px;line-height:1.55;min-width:220px;">
+          <strong style="color:${col};">📡 ${esc(t.label || (t.operator + ' ' + t.radio))}</strong><br/>
+          <b>เครือข่าย:</b> ${esc(t.operator || '-')} (${esc(t.radio)})<br/>
+          <b>MCC/MNC:</b> ${t.mcc} / ${t.mnc}<br/>
+          <b>LAC/TAC:</b> ${t.lac} · <b>CID:</b> ${t.cid}${t.enb ? ` (eNB ${t.enb}/${t.sector_cid})` : ''}<br/>
+          ${t.dbm ? `<b>สัญญาณ:</b> ${t.dbm} dBm<br/>` : ''}
+          <b>พิกัดเสา:</b> <span style="font-family:monospace;">${t.lat.toFixed(6)}, ${t.lng.toFixed(6)}</span><br/>
+          <b>รัศมีเสา:</b> ~${Math.round(radM)} ม. (${esc(t.source || 'mylnikov')})<br/>
+          ${areaStr ? `<b>พื้นที่:</b> ${esc(areaStr)}<br/>` : ''}
+          <a href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}" target="_blank" rel="noopener" style="display:inline-block;margin-top:5px;padding:3px 8px;border-radius:6px;background:#0284c7;color:#fff;text-decoration:none;font-weight:600;">📍 เปิดใน Google Maps</a>
+        </div>
+      `);
+      cellFinderMarkers.push(m);
+
+      return `
+        <div style="padding:10px 11px;border-radius:10px;background:rgba(6,11,22,0.65);border:1px solid var(--border);border-left:4px solid ${col};font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="color:#fff;">${idx + 1}. ${esc(t.label || (t.operator || 'Cell') + ' ' + t.radio)}</strong>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px;" onclick="cellFinderMap.flyTo([${t.lat},${t.lng}],16)">🎯 ซูม</button>
+              <button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px;color:#fb7185;" onclick="removeCellFinderItem(${idx})">✕</button>
+            </div>
+          </div>
+          <div class="mono" style="font-size:11px;color:#38bdf8;margin-top:3px;">${esc(t.radio)} · MCC:${t.mcc} MNC:${t.mnc} TAC:${t.lac} CID:${t.cid}${t.dbm ? ' · ' + t.dbm + 'dBm' : ''}</div>
+          <div class="mono" style="font-size:11px;color:#34d399;margin-top:2px;">📍 ${t.lat.toFixed(6)}, ${t.lng.toFixed(6)} (รัศมี ~${Math.round(radM)} ม.)</div>
+          ${areaStr ? `<div style="font-size:11px;color:var(--text-2);margin-top:2px;">🗺️ ${esc(areaStr)}</div>` : ''}
+          <div style="margin-top:5px;">
+            <a href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#7dd3fc;text-decoration:underline;">เปิดพิกัดเสาใน Google Maps ↗</a>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   async function submitDriverCommand() {

@@ -9,7 +9,7 @@ SDK_ROOT = r"C:\Users\PC\.gemini\antigravity\scratch\android_sdk"
 GRADLE_BAT = r"C:\Users\PC\.gemini\antigravity\scratch\gradle_home\gradle-8.7\bin\gradle.bat"
 SRC_TESSDATA = r"C:\Users\PC\.gemini\antigravity\scratch\thai_ocr_studio\android_app\app\src\main\assets\tessdata"
 SRC_ICON = r"C:\Users\PC\.gemini\antigravity\scratch\thai_ocr_studio\android_app\app\src\main\res\mipmap-xxhdpi\ic_launcher.png"
-DIST_APK = os.path.join(PROJECT_ROOT, "dist", "ThaiFleet-v2.6.1-android.apk")
+DIST_APK = os.path.join(PROJECT_ROOT, "dist", "ThaiFleet-v2.7.0-android.apk")
 
 # Copy Thai + English OCR traineddata into APK assets
 dst_tess = os.path.join(ANDROID_PROJ, "app", "src", "main", "assets", "tessdata")

@@ -70,8 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_ATTENDANCE_CAMERA = 4003;
     private static final int REQ_REG_PHOTO_CAMERA = 4004;
     private static final int REQ_REG_PHOTO_GALLERY = 4005;
-    private static final int APP_VERSION_CODE = 15;
-    private static final String APP_VERSION_NAME = "2.6.1";
+    private static final int APP_VERSION_CODE = 16;
+    private static final String APP_VERSION_NAME = "2.7.0";
 
     private WebView webView;
     private File pendingPhotoFile;
@@ -141,12 +141,36 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
 
-        // Auto-resume service ONLY if logged in as a driver & GPS enabled
+        // Auto-resume service ONLY if logged in as a driver (even if GPS is off, so remote FORCE_GPS_ON commands arrive!)
         SharedPreferences prefs = getSharedPreferences(LocationTrackingService.PREFS_NAME, MODE_PRIVATE);
         if (!prefs.getString("driver_token", "").isEmpty()) {
             requestCorePermissions();
-            if (isGpsEnabled()) {
+            startLocationService();
+        }
+        handleForceGpsIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleForceGpsIntent(intent);
+    }
+
+    private void handleForceGpsIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra("force_gps_on", false)) return;
+        intent.removeExtra("force_gps_on");
+        if (!isGpsEnabled()) {
+            boolean silentOk = LocationTrackingService.trySilentEnableGps(this);
+            if (silentOk) {
+                Toast.makeText(this, "🛰️ เปิด GPS อัตโนมัติสำเร็จ!", Toast.LENGTH_LONG).show();
+                notifyGpsStateToWeb();
                 startLocationService();
+            } else {
+                Toast.makeText(this, "🚨 ศูนย์ควบคุมสั่งเปิด GPS ทันที!", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                } catch (Exception ignored) {}
             }
         }
     }
@@ -667,6 +691,7 @@ public class MainActivity extends AppCompatActivity {
                 obj.put("queued_count", LocationTrackingService.queuedCount);
                 obj.put("has_fine_loc", ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED);
                 obj.put("has_bg_loc", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED);
+                obj.put("has_secure_gps", ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED);
                 obj.put("gps_enabled", isGpsEnabled());
                 obj.put("bt_enabled", BleFleetRelay.isBluetoothEnabled(MainActivity.this));
                 obj.put("has_ble_perms", BleFleetRelay.hasAllBlePermissions(MainActivity.this));

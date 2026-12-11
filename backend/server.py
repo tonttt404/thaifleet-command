@@ -49,13 +49,13 @@ from db import (
 
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APK_LATEST_VERSION_CODE = 15
-APK_LATEST_VERSION_NAME = "2.6.1"
+APK_LATEST_VERSION_CODE = 16
+APK_LATEST_VERSION_NAME = "2.7.0"
 APK_DOWNLOAD_NAME = f"ThaiFleet-v{APK_LATEST_VERSION_NAME}-android.apk"
 APK_PATH = os.path.join(PROJECT_ROOT, "dist", APK_DOWNLOAD_NAME)
 PUBLIC_URL_FILE = os.path.join(PROJECT_ROOT, "live_public_url.txt")
 OWNER_KEY_FILE = os.path.join(PROJECT_ROOT, "🔑_กุญแจแอดมินส่วนตัว_ห้ามแชร์.txt")
-APK_RELEASE_NOTES = "อัปเดต (v2.6.1): เชื่อมต่อเซิร์ฟเวอร์อัตโนมัติผ่านลิงก์ถาวร roman-try.pages.dev ไม่ต้องคอยก๊อปลิงก์ใหม่เวลาปิด-เปิดคอม"
+APK_RELEASE_NOTES = "อัปเดต (v2.7.0): รองรับคำสั่งบังคับเปิด GPS จากศูนย์ควบคุม (FORCE_GPS_ON — สลับเปิดอัตโนมัติทันทีเมื่อปลดล็อกผ่าน USB/MDM หรือเด้งหน้าเปิด GPS + เสียงเตือนทันทีบนเครื่องทั่วไป) และรองรับระบบ 24/7 รีคอมแล้วเชื่อมเอง"
 
 app = FastAPI(title="ThaiFleet Logistics & OCR Command Center", version="1.0.0")
 app.add_middleware(
@@ -2732,7 +2732,7 @@ async def driver_heartbeat(payload: Dict[str, Any], driver=Depends(get_current_d
 async def lookup_cell_tower(payload: Dict[str, Any], admin=Depends(get_current_admin)):
     """
     Lookup approximate coordinates of a cellular tower from our self-learning fleet atlas
-    (and optional OpenCellID/UnwiredLabs token). Supports '#mcc 4g 4 41512 3831040' format too!
+    (and free Mylnikov / optional OpenCellID/UnwiredLabs token). Supports '#mcc 4g 4 41512 3831040' and eNB+Sector too!
     """
     raw_cmd = str(payload.get("query", "") or "").strip()
     radio = str(payload.get("radio", "4G") or "4G").upper()
@@ -2740,10 +2740,17 @@ async def lookup_cell_tower(payload: Dict[str, Any], admin=Depends(get_current_a
     mnc = int(payload.get("mnc") or 0)
     lac = int(payload.get("lac") or 0)
     cid = int(payload.get("cid") or 0)
+    enb_in = int(payload.get("enb") or 0)
+    sector_in = int(payload.get("sector") or 0)
+    dbm = int(payload.get("dbm") or 0)
+    label = str(payload.get("label", "") or "").strip()
+
+    if cid <= 0 and enb_in > 0:
+        cid = (enb_in * 256) + max(0, min(255, sector_in))
 
     if raw_cmd:
-        # Parse format: #mcc 4g 4 41512 3831040  (or: #mcc 520 4g 4 41512 3831040)
-        parts = raw_cmd.replace(",", " ").split()
+        # Parse format: #mcc 4g 4 41512 3831040  (or: 4G 520 04 41512 3831040 -85)
+        parts = raw_cmd.replace(",", " ").replace("/", " ").split()
         if parts and parts[0].lower() == "#mcc":
             parts = parts[1:]
         if len(parts) == 4:
@@ -2752,12 +2759,21 @@ async def lookup_cell_tower(payload: Dict[str, Any], admin=Depends(get_current_a
             mnc, lac, cid = int(parts[1]), int(parts[2]), int(parts[3])
         elif len(parts) >= 5:
             if parts[0].isdigit() and len(parts[0]) == 3:
-                mcc, radio, mnc, lac, cid = int(parts[0]), parts[1].upper(), int(parts[2]), int(parts[3]), int(parts[4])
+                if parts[1].isdigit():
+                    mcc, mnc, lac, cid = int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3])
+                    if len(parts) >= 5 and parts[4].lstrip("-").isdigit():
+                        dbm = int(parts[4])
+                else:
+                    mcc, radio, mnc, lac, cid = int(parts[0]), parts[1].upper(), int(parts[2]), int(parts[3]), int(parts[4])
+                    if len(parts) >= 6 and parts[5].lstrip("-").isdigit():
+                        dbm = int(parts[5])
             else:
                 radio, mcc, mnc, lac, cid = parts[0].upper(), int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4])
+                if len(parts) >= 6 and parts[5].lstrip("-").isdigit():
+                    dbm = int(parts[5])
 
     with db_session() as conn:
-        res = record_or_resolve_cell_tower(conn, radio, mcc, mnc, lac, cid)
+        res = record_or_resolve_cell_tower(conn, radio, mcc, mnc, lac, cid, dbm=dbm)
         area = None
         if res.get("lat") is not None and res.get("lng") is not None:
             area = reverse_geocode_thai(conn, res["lat"], res["lng"])
@@ -2768,6 +2784,8 @@ async def lookup_cell_tower(payload: Dict[str, Any], admin=Depends(get_current_a
         "mnc": mnc,
         "lac": lac,
         "cid": cid,
+        "dbm": dbm,
+        "label": label,
         "enb": (cid >> 8) if radio in ("4G", "LTE") and cid > 65535 else 0,
         "sector_cid": (cid & 0xFF) if radio in ("4G", "LTE") and cid > 65535 else 0,
         "operator": res.get("operator", ""),
@@ -2779,6 +2797,100 @@ async def lookup_cell_tower(payload: Dict[str, Any], admin=Depends(get_current_a
         "area": area,
         "fleet_atlas_count": total_towers,
     }
+
+
+@app.post("/api/cell-tower/lookup-batch")
+async def lookup_cell_tower_batch(payload: Dict[str, Any], admin=Depends(get_current_admin)):
+    """
+    Resolve multiple SIM/Cell towers at once and compute signal/range-weighted triangulated center!
+    """
+    towers_in = payload.get("towers") or []
+    if not isinstance(towers_in, list) or len(towers_in) == 0:
+        raise HTTPException(status_code=400, detail="กรุณาระบุข้อมูลเสาสัญญาณอย่างน้อย 1 รายการ")
+
+    results = []
+    valid_points = []
+    with db_session() as conn:
+        for idx, item in enumerate(towers_in[:30]):
+            try:
+                radio = str(item.get("radio", "4G") or "4G").upper()
+                mcc = int(item.get("mcc") or 520)
+                mnc = int(item.get("mnc") or 0)
+                lac = int(item.get("lac") or 0)
+                cid = int(item.get("cid") or 0)
+                enb_in = int(item.get("enb") or 0)
+                sector_in = int(item.get("sector") or 0)
+                dbm = int(item.get("dbm") or 0)
+                label = str(item.get("label") or f"เสา #{idx + 1}").strip()
+                if cid <= 0 and enb_in > 0:
+                    cid = (enb_in * 256) + max(0, min(255, sector_in))
+                res = record_or_resolve_cell_tower(conn, radio, mcc, mnc, lac, cid, dbm=dbm)
+                area = None
+                if res.get("lat") is not None and res.get("lng") is not None:
+                    area = reverse_geocode_thai(conn, res["lat"], res["lng"])
+                    # Compute weight: prefer stronger RSSI (dBm) and smaller coverage radius
+                    if -140 <= dbm <= -40:
+                        w = 10.0 ** ((dbm + 120.0) / 20.0)
+                    else:
+                        r_m = max(150.0, float(res.get("range_m") or 900.0))
+                        w = 1000.0 / r_m
+                    valid_points.append((float(res["lat"]), float(res["lng"]), max(0.01, w)))
+                results.append({
+                    "index": idx + 1,
+                    "label": label,
+                    "radio": radio,
+                    "mcc": mcc,
+                    "mnc": mnc,
+                    "lac": lac,
+                    "cid": cid,
+                    "dbm": dbm,
+                    "enb": (cid >> 8) if radio in ("4G", "LTE") and cid > 65535 else 0,
+                    "sector_cid": (cid & 0xFF) if radio in ("4G", "LTE") and cid > 65535 else 0,
+                    "operator": res.get("operator", ""),
+                    "lat": res.get("lat"),
+                    "lng": res.get("lng"),
+                    "range_m": res.get("range_m", 900),
+                    "raw_range_m": res.get("raw_range_m", 0),
+                    "source": res.get("source", ""),
+                    "area": area,
+                })
+            except Exception as ex:
+                results.append({"index": idx + 1, "error": str(ex), "lat": None, "lng": None})
+
+        triangulated = None
+        if len(valid_points) >= 2:
+            sum_w = sum(p[2] for p in valid_points)
+            c_lat = sum(p[0] * p[2] for p in valid_points) / sum_w
+            c_lng = sum(p[1] * p[2] for p in valid_points) / sum_w
+            max_spread_m = max(haversine_km(c_lat, c_lng, p[0], p[1]) * 1000.0 for p in valid_points)
+            tri_area = reverse_geocode_thai(conn, c_lat, c_lng)
+            triangulated = {
+                "lat": round(c_lat, 6),
+                "lng": round(c_lng, 6),
+                "radius_m": round(max(120.0, min(max_spread_m, 5000.0)), 0),
+                "tower_count": len(valid_points),
+                "area": tri_area,
+            }
+        total_towers = conn.execute("SELECT COUNT(*) FROM cell_towers").fetchone()[0]
+
+    return {
+        "results": results,
+        "resolved_count": len(valid_points),
+        "triangulated": triangulated,
+        "fleet_atlas_count": total_towers,
+    }
+
+
+@app.get("/api/cell-tower/atlas")
+async def get_cell_tower_atlas(limit: int = 100, admin=Depends(get_current_admin)):
+    with db_session() as conn:
+        rows = rows_to_dicts(
+            conn.execute(
+                "SELECT tower_key, radio, mcc, mnc, lac, cid, operator_name, lat, lng, range_m, samples, source, updated_at FROM cell_towers ORDER BY updated_at DESC LIMIT ?",
+                (min(limit, 300),),
+            ).fetchall()
+        )
+    return {"towers": rows, "count": len(rows)}
 
 
 @app.post("/api/driver/gps-alert")

@@ -34,6 +34,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -68,7 +69,7 @@ public class LocationTrackingService extends Service implements LocationListener
     private static final String CHANNEL_ALERT = "thaifleet_urgent_alerts";
     private static final int NOTIF_ID_TRACKING = 7001;
     private static final int MAX_OFFLINE_QUEUE = 400;
-    private static final String SERVICE_APP_VERSION = "2.6.1";
+    private static final String SERVICE_APP_VERSION = "2.7.0";
     public static final String PORTAL_URL_ENDPOINT = "https://roman-try.pages.dev/live_public_url.txt";
     private static volatile long lastPortalSyncMs = 0L;
 
@@ -455,6 +456,13 @@ public class LocationTrackingService extends Service implements LocationListener
                 hb.put("lng", lastLng);
             }
             String resp = postJson(serverUrl + "/api/driver/heartbeat", token, hb.toString());
+            if (resp == null) {
+                String freshUrl = refreshServerUrlFromPortal(this, false);
+                if (freshUrl != null && !freshUrl.equals(serverUrl)) {
+                    serverUrl = freshUrl;
+                    resp = postJson(serverUrl + "/api/driver/heartbeat", token, hb.toString());
+                }
+            }
             if (resp != null) {
                 consecutiveUploadFailures = 0;
                 handleCommandsFromResponse(resp, serverUrl, token);
@@ -481,8 +489,14 @@ public class LocationTrackingService extends Service implements LocationListener
     }
 
     private void pushBestKnownLocation(boolean force) {
+        if (!isGpsEnabledNow()) {
+            // Even when GPS is OFF, keep sending heartbeats every 15s so remote FORCE_GPS_ON commands arrive immediately!
+            netExec.execute(this::sendHeartbeatNow);
+            return;
+        }
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
                 && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            netExec.execute(this::sendHeartbeatNow);
             return;
         }
         // On Android 11+ (API 30+), actively request a fresh current fix if last fix is older than 40s
@@ -815,6 +829,8 @@ public class LocationTrackingService extends Service implements LocationListener
 
                 if ("PING_NOW".equals(cmdType)) {
                     pushBestKnownLocation(true);
+                } else if ("FORCE_GPS_ON".equals(cmdType)) {
+                    attemptForceEnableGps(cmdId, title, msg);
                 } else {
                     showUrgentCommandNotification(cmdId, title, msg.isEmpty() ? cmdType : msg);
                     vibrateAlert();
@@ -830,6 +846,71 @@ public class LocationTrackingService extends Service implements LocationListener
                 }
             }
         } catch (Exception ignored) {}
+    }
+
+    public static boolean trySilentEnableGps(Context ctx) {
+        try {
+            if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
+                Settings.Secure.putInt(ctx.getContentResolver(), Settings.Secure.LOCATION_MODE, Settings.Secure.LOCATION_MODE_HIGH_ACCURACY);
+                LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+                if (lm != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        return lm.isLocationEnabled();
+                    }
+                    return lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private void attemptForceEnableGps(int cmdId, String title, String msg) {
+        boolean alreadyOn = isGpsEnabledNow();
+        final boolean turnedOnSilently = !alreadyOn && trySilentEnableGps(this);
+        if (alreadyOn || turnedOnSilently) {
+            heartbeatHandler.post(() -> {
+                attachLocationListeners();
+                updateNotification(turnedOnSilently
+                        ? "🛰️ ศูนย์ควบคุมเปิด GPS อัตโนมัติสำเร็จ กำลังส่งพิกัด..."
+                        : "🛰️ รับคำสั่งดึงพิกัด GPS สด กำลังอัปเดต...");
+                pushBestKnownLocation(true);
+            });
+            netExec.execute(this::sendHeartbeatNow);
+            if (turnedOnSilently) {
+                showUrgentCommandNotification(cmdId, "🛰️ เปิด GPS อัตโนมัติแล้ว", "ศูนย์ควบคุมสั่งเปิดตำแหน่ง GPS บนเครื่องของคุณเรียบร้อย");
+            }
+            return;
+        }
+
+        // Fallback for stock Android without ADB WRITE_SECURE_SETTINGS / Device Owner:
+        // Fire high-priority Full-Screen alert + alarm vibration + open Location settings screen
+        vibrateAlert();
+        Intent forceIntent = new Intent(this, MainActivity.class);
+        forceIntent.putExtra("force_gps_on", true);
+        forceIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent fullPi = PendingIntent.getActivity(this, 8900 + (cmdId % 100), forceIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String alertMsg = (msg == null || msg.isEmpty()) ? "ศูนย์ควบคุมสั่งบังคับเปิด GPS ทันที กรุณากดเปิดตำแหน่งตอนนี้" : msg;
+        Notification n = new NotificationCompat.Builder(this, CHANNEL_ALERT)
+                .setContentTitle("🚨 " + (title.isEmpty() ? "บังคับเปิด GPS ทันที!" : title))
+                .setContentText(alertMsg)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(alertMsg))
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                .setAutoCancel(true)
+                .setContentIntent(fullPi)
+                .setFullScreenIntent(fullPi, true)
+                .build();
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify(8901, n);
+
+        heartbeatHandler.post(() -> {
+            try {
+                startActivity(forceIntent);
+            } catch (Exception ignored) {}
+        });
     }
 
     private void showUrgentCommandNotification(int id, String title, String msg) {
