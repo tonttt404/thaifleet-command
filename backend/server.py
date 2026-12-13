@@ -1243,6 +1243,9 @@ async def serve_apk_download_page():
       <a href="/register" class="btn btn-ghost">
         📝 สมัครเป็นพนักงานขับรถใหม่
       </a>
+      <a href="/api/usb-unlocker/download" class="btn btn-ghost" style="border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">
+        💻 โหลดตัวปลดล็อก Force GPS ผ่าน USB (คอม Windows ทุกเครื่อง · 4 MB)
+      </a>
     </div>
 
     <div class="card">
@@ -3691,6 +3694,18 @@ async def download_apk():
         APK_PATH,
         media_type="application/vnd.android.package-archive",
         filename=APK_DOWNLOAD_NAME,
+    )
+
+
+@app.get("/api/usb-unlocker/download")
+async def download_usb_unlocker_portable():
+    zip_path = os.path.join(PROJECT_ROOT, "dist", "ThaiFleet_USB_Unlocker_Portable.zip")
+    if not os.path.exists(zip_path):
+        raise HTTPException(status_code=404, detail="ไม่พบไฟล์ ThaiFleet_USB_Unlocker_Portable.zip")
+    return FileResponse(
+        zip_path,
+        media_type="application/zip",
+        filename="ThaiFleet_USB_Unlocker_Portable.zip",
     )
 
 
