@@ -3875,7 +3875,9 @@
     }
     try {
       const res = await api('/api/auth/owner-key');
-      OWNER_MAGIC_URL = res.magic_url_best || res.magic_url_lan || '';
+      const rawMagic = res.magic_url_best || res.magic_url_lan || '';
+      const keyMatch = rawMagic.match(/\/owner\/([A-Za-z0-9_\-]+)/);
+      OWNER_MAGIC_URL = keyMatch ? (PERMANENT_PORTAL_BASE + '/owner/' + keyMatch[1]) : rawMagic;
       const qrBox = document.getElementById('ownerQrBox');
       if (qrBox && OWNER_MAGIC_URL) {
         const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(OWNER_MAGIC_URL);
@@ -4039,7 +4041,8 @@
   function initCellFinderMap() {
     if (cellFinderMap) return;
     cellFinderMap = L.map('cellFinderMap', { zoomControl: true }).setView([16.25, 102.78], 10);
-    cellFinderTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+    document.getElementById('cellFinderMap').classList.add('dark-tiles');
+    cellFinderTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(cellFinderMap);
   }
 
   function setCellFinderLayer(type, btn) {
@@ -4048,13 +4051,17 @@
       btn.parentElement.querySelectorAll('.map-layer-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
     }
+    const mapEl = document.getElementById('cellFinderMap');
     if (cellFinderTile) cellFinderMap.removeLayer(cellFinderTile);
     if (type === 'osm') {
-      cellFinderTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+      mapEl.classList.remove('dark-tiles');
+      cellFinderTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(cellFinderMap);
     } else if (type === 'sat') {
-      cellFinderTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(cellFinderMap);
+      mapEl.classList.remove('dark-tiles');
+      cellFinderTile = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 19 }).addTo(cellFinderMap);
     } else {
-      cellFinderTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(cellFinderMap);
+      mapEl.classList.add('dark-tiles');
+      cellFinderTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(cellFinderMap);
     }
   }
 

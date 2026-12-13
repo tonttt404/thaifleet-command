@@ -192,6 +192,7 @@ function Get-ScanStatus {
 }
 
 function Action-Install([string]$Serial) {
+    if (-not $Serial) { return New-ErrObj 'ERR-USB-002' 'ยังไม่พบมือถือเชื่อมต่อ' 'ขั้นตอนที่ 2' 'ไม่ได้เลือกอุปกรณ์ USB' @('เสียบสาย USB และเปิด USB Debugging ก่อนครับ') }
     if (-not (Test-Path $APK_CACHE_DIR)) { New-Item -ItemType Directory -Path $APK_CACHE_DIR -Force | Out-Null }
     $apkFile = Join-Path $APK_CACHE_DIR 'ThaiFleet-latest.apk'
     # Always try downloading latest APK if missing or older than 12 hours
@@ -224,6 +225,7 @@ function Action-Install([string]$Serial) {
 }
 
 function Action-Grant([string]$Serial) {
+    if (-not $Serial) { return New-ErrObj 'ERR-USB-002' 'ยังไม่พบมือถือเชื่อมต่อ' 'ขั้นตอนที่ 3' 'ไม่ได้เลือกอุปกรณ์ USB' @('เสียบสาย USB และเปิด USB Debugging ก่อนครับ') }
     $info = Inspect-Device $Serial
     if (-not $info.app_installed) {
         return New-ErrObj 'ERR-USB-005' 'ยังไม่ได้ติดตั้งแอป ThaiFleet บนมือถือ' 'ขั้นตอนที่ 3: มอบสิทธิ์' "ไม่พบแพ็กเกจ $PACKAGE" @("กดปุ่ม '📦 1. โหลดและติดตั้งแอป ThaiFleet ล่าสุดผ่าน USB' ก่อนครับ")
@@ -244,6 +246,7 @@ function Action-Grant([string]$Serial) {
 }
 
 function Action-TestForceGps([string]$Serial) {
+    if (-not $Serial) { return New-ErrObj 'ERR-USB-002' 'ยังไม่พบมือถือเชื่อมต่อ' 'ขั้นตอนที่ 4' 'ไม่ได้เลือกอุปกรณ์ USB' @('เสียบสาย USB และเปิด USB Debugging ก่อนครับ') }
     $info = Inspect-Device $Serial
     if (-not $info.perm_granted) {
         return New-ErrObj 'ERR-USB-007' 'ยังไม่ได้ปลดล็อกสิทธิ์ WRITE_SECURE_SETTINGS' 'ขั้นตอนที่ 4: ทดสอบบังคับเปิด GPS' 'ต้องกดปลดล็อกในขั้นที่ 2 ให้ผ่านก่อน' @("กดปุ่ม '🔓 2. ปลดล็อกสิทธิ์บังคับเปิด GPS' ก่อนแล้วค่อยทดสอบครับ")
@@ -314,7 +317,12 @@ function Send-Bytes($resp, [byte[]]$bytes, [string]$ctype, [int]$code=200) {
 $running = $true
 while ($running -and $listener.IsListening) {
     try {
-        $ctx = $listener.GetContext()
+        # Auto-exit cleanly after 60s of inactivity (e.g., after user closes the GUI window)
+        $ctxTask = $listener.GetContextAsync()
+        if (-not $ctxTask.Wait(60000)) {
+            break
+        }
+        $ctx = $ctxTask.Result
         $req = $ctx.Request
         $resp = $ctx.Response
         $path = $req.Url.AbsolutePath

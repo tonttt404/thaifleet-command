@@ -330,7 +330,6 @@
     alert('📋 คัดลอกรายงาน Error & สถานะเครื่องเรียบร้อยแล้ว นำไปวางส่งในแชทได้เลยครับ!');
   }
 
-  window.addEventListener('beforeunload', () => { try { navigator.sendBeacon('/api/shutdown', '{}'); } catch {} });
   refreshNow();
   setInterval(refreshNow, 2500);
 </script>

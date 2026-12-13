@@ -2865,7 +2865,7 @@ async def lookup_cell_tower_batch(payload: Dict[str, Any], admin=Depends(get_cur
             sum_w = sum(p[2] for p in valid_points)
             c_lat = sum(p[0] * p[2] for p in valid_points) / sum_w
             c_lng = sum(p[1] * p[2] for p in valid_points) / sum_w
-            max_spread_m = max(haversine_km(c_lat, c_lng, p[0], p[1]) * 1000.0 for p in valid_points)
+            max_spread_m = max(haversine_m(c_lat, c_lng, p[0], p[1]) for p in valid_points)
             tri_area = reverse_geocode_thai(conn, c_lat, c_lng)
             triangulated = {
                 "lat": round(c_lat, 6),
