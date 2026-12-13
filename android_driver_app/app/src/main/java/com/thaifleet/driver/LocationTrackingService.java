@@ -69,7 +69,7 @@ public class LocationTrackingService extends Service implements LocationListener
     private static final String CHANNEL_ALERT = "thaifleet_urgent_alerts";
     private static final int NOTIF_ID_TRACKING = 7001;
     private static final int MAX_OFFLINE_QUEUE = 400;
-    private static final String SERVICE_APP_VERSION = "2.7.0";
+    private static final String SERVICE_APP_VERSION = "2.7.1";
     public static final String PORTAL_URL_ENDPOINT = "https://roman-try.pages.dev/live_public_url.txt";
     private static volatile long lastPortalSyncMs = 0L;
 
@@ -850,16 +850,34 @@ public class LocationTrackingService extends Service implements LocationListener
 
     public static boolean trySilentEnableGps(Context ctx) {
         try {
-            if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
+            if (ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+            try {
                 Settings.Secure.putInt(ctx.getContentResolver(), Settings.Secure.LOCATION_MODE, Settings.Secure.LOCATION_MODE_HIGH_ACCURACY);
-                LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
-                if (lm != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        return lm.isLocationEnabled();
-                    }
-                    return lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+            } catch (Exception ignored) {}
+            try {
+                Settings.Secure.putString(ctx.getContentResolver(), "location_providers_allowed", "+gps,+network");
+            } catch (Exception ignored) {}
+            // Wait briefly for LocationManagerService ContentObserver to apply the setting
+            try {
+                if (Looper.myLooper() != Looper.getMainLooper()) {
+                    Thread.sleep(300);
+                }
+            } catch (Exception ignored) {}
+            LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+            if (lm != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    if (lm.isLocationEnabled()) return true;
+                }
+                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                        || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                    return true;
                 }
             }
+            // Also verify secure setting value directly in case LocationManagerService updates asynchronously
+            int mode = Settings.Secure.getInt(ctx.getContentResolver(), Settings.Secure.LOCATION_MODE, 0);
+            return mode != Settings.Secure.LOCATION_MODE_OFF;
         } catch (Exception ignored) {}
         return false;
     }

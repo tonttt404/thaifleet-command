@@ -49,13 +49,13 @@ from db import (
 
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APK_LATEST_VERSION_CODE = 16
-APK_LATEST_VERSION_NAME = "2.7.0"
+APK_LATEST_VERSION_CODE = 17
+APK_LATEST_VERSION_NAME = "2.7.1"
 APK_DOWNLOAD_NAME = f"ThaiFleet-v{APK_LATEST_VERSION_NAME}-android.apk"
 APK_PATH = os.path.join(PROJECT_ROOT, "dist", APK_DOWNLOAD_NAME)
 PUBLIC_URL_FILE = os.path.join(PROJECT_ROOT, "live_public_url.txt")
 OWNER_KEY_FILE = os.path.join(PROJECT_ROOT, "🔑_กุญแจแอดมินส่วนตัว_ห้ามแชร์.txt")
-APK_RELEASE_NOTES = "อัปเดต (v2.7.0): รองรับคำสั่งบังคับเปิด GPS จากศูนย์ควบคุม (FORCE_GPS_ON — สลับเปิดอัตโนมัติทันทีเมื่อปลดล็อกผ่าน USB/MDM หรือเด้งหน้าเปิด GPS + เสียงเตือนทันทีบนเครื่องทั่วไป) และรองรับระบบ 24/7 รีคอมแล้วเชื่อมเอง"
+APK_RELEASE_NOTES = "อัปเดต (v2.7.1): แก้บัคสลับเปิด GPS อัตโนมัติบน Android 10-16 (เพิ่ม fallback location_providers_allowed + รอ LocationManagerService Sync 300ms) และเพิ่มโหมดทดสอบ Force GPS ร่วมกับโปรแกรมปลดล็อก USB รุ่นใหม่"
 
 app = FastAPI(title="ThaiFleet Logistics & OCR Command Center", version="1.0.0")
 app.add_middleware(

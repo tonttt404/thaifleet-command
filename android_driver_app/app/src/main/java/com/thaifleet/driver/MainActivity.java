@@ -70,8 +70,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int REQ_ATTENDANCE_CAMERA = 4003;
     private static final int REQ_REG_PHOTO_CAMERA = 4004;
     private static final int REQ_REG_PHOTO_GALLERY = 4005;
-    private static final int APP_VERSION_CODE = 16;
-    private static final String APP_VERSION_NAME = "2.7.0";
+    private static final int APP_VERSION_CODE = 17;
+    private static final String APP_VERSION_NAME = "2.7.1";
 
     private WebView webView;
     private File pendingPhotoFile;
@@ -159,19 +159,32 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleForceGpsIntent(Intent intent) {
         if (intent == null || !intent.getBooleanExtra("force_gps_on", false)) return;
+        boolean testMode = intent.getBooleanExtra("test_mode", false);
         intent.removeExtra("force_gps_on");
+        intent.removeExtra("test_mode");
         if (!isGpsEnabled()) {
-            boolean silentOk = LocationTrackingService.trySilentEnableGps(this);
-            if (silentOk) {
-                Toast.makeText(this, "🛰️ เปิด GPS อัตโนมัติสำเร็จ!", Toast.LENGTH_LONG).show();
-                notifyGpsStateToWeb();
-                startLocationService();
-            } else {
-                Toast.makeText(this, "🚨 ศูนย์ควบคุมสั่งเปิด GPS ทันที!", Toast.LENGTH_LONG).show();
-                try {
-                    startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
-                } catch (Exception ignored) {}
-            }
+            new Thread(() -> {
+                boolean silentOk = LocationTrackingService.trySilentEnableGps(MainActivity.this);
+                runOnUiThread(() -> {
+                    if (silentOk) {
+                        Toast.makeText(MainActivity.this, "🛰️ เปิด GPS อัตโนมัติสำเร็จ!", Toast.LENGTH_LONG).show();
+                        notifyGpsStateToWeb();
+                        SharedPreferences p = getSharedPreferences(LocationTrackingService.PREFS_NAME, MODE_PRIVATE);
+                        if (!p.getString("driver_token", "").isEmpty()) {
+                            startLocationService();
+                        }
+                    } else if (!testMode) {
+                        Toast.makeText(MainActivity.this, "🚨 ศูนย์ควบคุมสั่งเปิด GPS ทันที!", Toast.LENGTH_LONG).show();
+                        try {
+                            startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                        } catch (Exception ignored) {}
+                    } else {
+                        Toast.makeText(MainActivity.this, "⚠️ ไม่สามารถเปิด GPS อัตโนมัติได้ (กรุณาเช็กสิทธิ์ในโปรแกรมปลดล็อก USB)", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }).start();
+        } else if (testMode) {
+            Toast.makeText(this, "✅ GPS เปิดใช้งานอยู่แล้ว", Toast.LENGTH_SHORT).show();
         }
     }
 
