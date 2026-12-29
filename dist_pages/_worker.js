@@ -80,10 +80,17 @@ export default {
       }
       wsHeaders.set('X-Forwarded-Host', reqUrl.host);
       wsHeaders.set('X-Forwarded-Proto', 'https');
-      return fetch(targetUrl, {
-        method: request.method,
-        headers: wsHeaders,
-      });
+      try {
+        return await fetch(targetUrl, {
+          method: request.method,
+          headers: wsHeaders,
+        });
+      } catch {
+        return new Response('Upstream WebSocket offline', {
+          status: 503,
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      }
     }
 
     // 3. Transparent HTTP/HTTPS reverse proxy (keeps roman-try.pages.dev in browser address bar!)
@@ -113,8 +120,8 @@ export default {
       return serveOfflineFallback(request, env);
     }
 
-    // If Cloudflare Quick Tunnel is offline/rebooting (502/521/522/530), show clean Thai auto-retry screen
-    if (upstream.status === 502 || upstream.status === 521 || upstream.status === 522 || upstream.status === 530) {
+    // If Cloudflare Quick Tunnel is offline/rebooting (502/521/522/523/524/530), show clean Thai auto-retry screen
+    if ([502, 521, 522, 523, 524, 530].includes(upstream.status)) {
       return serveOfflineFallback(request, env);
     }
 
